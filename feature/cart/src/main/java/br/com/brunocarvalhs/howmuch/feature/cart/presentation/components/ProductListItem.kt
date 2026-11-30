@@ -9,16 +9,18 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxDefaults
 import androidx.compose.material3.SwipeToDismissBoxState
@@ -35,6 +37,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import br.com.brunocarvalhs.howmuch.core.domain.extensions.orEmpty
@@ -58,9 +61,7 @@ internal fun ProductListItem(
     onEdit: () -> Unit = {},
     onTogglePurchased: (Boolean) -> Unit = { },
     enabled: Boolean = true,
-    showDivider: Boolean = true,
-    // Hidden when the list has a single member (spec IAA-01 AC6) — the caller decides visibility
-    // by only passing a non-null profile lookup when `shopping.users.size > 1`.
+    /** Hidden with a single member (spec IAA-01 AC6): the caller passes a profile only when there are more. */
     showAttribution: Boolean = false,
     attributionProfile: UserProfile? = null,
     onShowHistory: () -> Unit = {}
@@ -78,8 +79,13 @@ internal fun ProductListItem(
         )
     }
 
+    /** Each item is its own rounded card on the screen background; the swipe reveal is clipped to it. */
     SwipeToDismissBox(
-        modifier = modifier.fillMaxWidth().testTag("cart_product_item"),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .clip(CARD_SHAPE)
+            .testTag("cart_product_item"),
         state = dismissState,
         enableDismissFromStartToEnd = enabled,
         enableDismissFromEndToStart = enabled,
@@ -90,10 +96,11 @@ internal fun ProductListItem(
         },
         backgroundContent = { DeleteSwipeBackground(direction = dismissState.dismissDirection) }
     ) {
-        Column(
+        Surface(
+            shape = CARD_SHAPE,
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = CARD_ELEVATION,
             modifier = Modifier
-                /** Container tone, not plain surface, so the rows read apart from the list header (sdd-064). */
-                .background(MaterialTheme.colorScheme.surfaceContainer)
                 .fillMaxWidth()
                 .combinedClickable(
                     enabled = enabled,
@@ -102,83 +109,109 @@ internal fun ProductListItem(
                 )
         ) {
             Row(
-                modifier = Modifier
-                    .padding(vertical = 12.dp, horizontal = 16.dp)
-                    .fillMaxWidth(),
+                modifier = Modifier.padding(start = 4.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Checkbox(
                     modifier = Modifier.testTag("cart_product_checkbox"),
                     enabled = enabled,
                     checked = product.isPurchased,
-                    onCheckedChange = {
-                        onTogglePurchased(!product.isPurchased)
-                    }
+                    onCheckedChange = { onTogglePurchased(!product.isPurchased) }
                 )
-
-                Spacer(modifier = Modifier.width(8.dp))
-
                 ProductThumbnail(
                     name = product.name,
                     imageUrl = product.imageUrl,
                     dimmed = product.isPurchased,
-                    testTagPrefix = "cart_product"
+                    size = THUMBNAIL_SIZE,
+                    testTagPrefix = "cart_product",
+                    shape = RoundedCornerShape(14.dp)
                 )
-
                 Spacer(modifier = Modifier.width(12.dp))
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = product.name,
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        textDecoration = if (product.isPurchased) TextDecoration.LineThrough else TextDecoration.None
-                    )
-                    Text(
-                        text = product.quantity.formatQuantity(),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-
-                if (product.price.orEmpty() > 0.0) {
-                    Text(
-                        text = currencyFormatter().format(product.total),
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-
-                if (showAttribution) {
-                    Spacer(modifier = Modifier.width(8.dp))
-                    // Own clickable, nested inside the row's own Modifier chain — it consumes the
-                    // tap before it reaches the Column's combinedClickable above, so it can't be
-                    // mistaken for the purchased-toggle/edit gestures on the rest of the row.
-                    val historyDescription =
-                        stringResource(CoreUiR.string.content_description_product_history)
-                    UserAvatar(
-                        profile = attributionProfile,
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .clickable(
-                                enabled = enabled,
-                                onClick = onShowHistory
-                            )
-                            .semantics {
-                                contentDescription = historyDescription
+                ProductTexts(product = product, modifier = Modifier.weight(1f))
+                Spacer(modifier = Modifier.width(8.dp))
+                Column(horizontalAlignment = Alignment.End) {
+                    if (product.price.orEmpty() > 0.0) {
+                        Text(
+                            text = currencyFormatter().format(product.total),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = if (product.isPurchased) {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            } else {
+                                MaterialTheme.colorScheme.onSurface
                             }
-                    )
+                        )
+                    }
+                    if (showAttribution) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        AttributionAvatar(
+                            profile = attributionProfile,
+                            enabled = enabled,
+                            onShowHistory = onShowHistory
+                        )
+                    }
                 }
-            }
-            if (showDivider) {
-                HorizontalDivider(
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                    thickness = 0.5.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant
-                )
             }
         }
     }
 }
+
+/** Name in up to two lines, then quantity and the unit price when there is one. */
+@Composable
+private fun ProductTexts(product: Product, modifier: Modifier = Modifier) {
+    val formatter = currencyFormatter()
+    val unitPrice = product.price.orEmpty()
+    val detail = if (unitPrice > 0.0 && product.quantity != 1.0) {
+        stringResource(
+            R.string.cart_item_quantity_unit_price,
+            product.quantity.formatQuantity(),
+            formatter.format(unitPrice)
+        )
+    } else {
+        product.quantity.formatQuantity()
+    }
+    Column(modifier = modifier) {
+        Text(
+            text = product.name,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            textDecoration = if (product.isPurchased) TextDecoration.LineThrough else TextDecoration.None,
+            color = if (product.isPurchased) {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            } else {
+                MaterialTheme.colorScheme.onSurface
+            }
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = detail,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+/**
+ * Who touched the item last. Own clickable, nested inside the card's Modifier chain: it consumes
+ * the tap before the card's combinedClickable, so it can't toggle or edit the item.
+ */
+@Composable
+private fun AttributionAvatar(profile: UserProfile?, enabled: Boolean, onShowHistory: () -> Unit) {
+    val historyDescription = stringResource(CoreUiR.string.content_description_product_history)
+    UserAvatar(
+        profile = profile,
+        modifier = Modifier
+            .clip(CircleShape)
+            .clickable(enabled = enabled, onClick = onShowHistory)
+            .semantics { contentDescription = historyDescription }
+    )
+}
+
+private val CARD_SHAPE = RoundedCornerShape(20.dp)
+private val CARD_ELEVATION = 2.dp
+private val THUMBNAIL_SIZE = 56.dp
 
 @Composable
 private fun currencyFormatter() = rememberCurrencyFormatter()

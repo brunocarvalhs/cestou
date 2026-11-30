@@ -63,8 +63,8 @@ import br.com.brunocarvalhs.howmuch.core.ui.components.CestouCard
 import br.com.brunocarvalhs.howmuch.core.ui.components.ProductThumbnail
 import br.com.brunocarvalhs.howmuch.core.ui.entity.ProductCategory
 import br.com.brunocarvalhs.howmuch.core.ui.extensions.formatQuantity
+import br.com.brunocarvalhs.howmuch.core.ui.extensions.matchesSearch
 import br.com.brunocarvalhs.howmuch.feature.products.R
-import java.text.Normalizer
 import br.com.brunocarvalhs.howmuch.core.ui.R as CoreR
 
 private const val QUANTITY_STEP = 1.0
@@ -105,7 +105,7 @@ internal fun ProductAnalysisConfirmation(
         }
 
         var query by rememberSaveable { mutableStateOf("") }
-        val visible = remember(products, query) { products.filter { it.matches(query) } }
+        val visible = remember(products, query) { products.filter { it.name.matchesSearch(query) } }
 
         if (products.size > 1) {
             ConfirmationSearchField(
@@ -161,15 +161,6 @@ internal fun ProductAnalysisConfirmation(
         }
     }
 }
-
-/** Filter of the confirmation list: name contains the query, ignoring case and accents. */
-private fun Product.matches(query: String): Boolean =
-    query.isBlank() || name.normalizedForSearch().contains(query.trim().normalizedForSearch())
-
-private fun String.normalizedForSearch(): String =
-    Normalizer.normalize(lowercase(), Normalizer.Form.NFD).replace(DIACRITICS, "")
-
-private val DIACRITICS = Regex("\\p{Mn}+")
 
 @Composable
 private fun ConfirmationSearchField(query: String, onQueryChange: (String) -> Unit, modifier: Modifier = Modifier) {

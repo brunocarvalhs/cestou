@@ -20,6 +20,7 @@ object AnalyticsEvents {
     const val CART_PRODUCT_DELETED = "cart_product_deleted"
     const val CART_PRODUCT_DELETE_UNDONE = "cart_product_delete_undone"
     const val CART_TRASH_OPENED = "cart_trash_opened"
+    const val CART_TRASH_PRODUCT_RESTORED = "cart_trash_product_restored"
     const val SHOPPING_LIST_DELETE_UNDONE = "shopping_list_delete_undone"
     const val CART_FINISH_PURCHASE_STARTED = "cart_finish_purchase_started"
     const val CART_FINISH_PURCHASE_COMPLETED = "cart_finish_purchase_completed"
