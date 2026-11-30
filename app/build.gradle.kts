@@ -24,7 +24,11 @@ val canSignRelease = releaseKeystore.exists() &&
 
 android {
     namespace = "br.com.brunocarvalhs.howmuch"
-    compileSdk = libs.versions.compileSdk.get().toInt()
+    compileSdk {
+        version = release(libs.versions.compileSdk.get().toInt()) {
+            minorApiLevel = libs.versions.compileSdkMinor.get().toInt()
+        }
+    }
 
     signingConfigs {
         if (canSignRelease) {
