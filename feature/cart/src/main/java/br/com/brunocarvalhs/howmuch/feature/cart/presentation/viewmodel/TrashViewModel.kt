@@ -41,7 +41,10 @@ internal class TrashViewModel @Inject constructor(
     /** Ids being restored and whether the last restore failed; merged with the trash below. */
     private val restore = MutableStateFlow(RestoreState())
 
-    val uiState: StateFlow<TrashUiState> = combine(productsUseCase.observeTrash(shoppingId), restore) { items, restore ->
+    val uiState: StateFlow<TrashUiState> = combine(
+        productsUseCase.observeTrash(shoppingId),
+        restore
+    ) { items, restore ->
         TrashUiState(
             items = StableList(items.sortedByDescending { it.deletedAt }),
             isLoading = false,

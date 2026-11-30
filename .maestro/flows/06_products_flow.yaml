@@ -155,7 +155,14 @@ tags:
     timeout: 5000
 - assertVisible:
     id: trash_list
+# Recupera o item da lixeira: ele volta para a lista
+- tapOn:
+    id: trash_restore_.*
 - back
+- extendedWaitUntil:
+    visible:
+      id: cart_product_item
+    timeout: 8000
 
 # Limpeza: exclui a lista, desfaz pelo snackbar e exclui de vez
 - tapOn:

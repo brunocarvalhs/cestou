@@ -8,18 +8,22 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -37,16 +41,23 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Trash bottom sheet: read-only log of the items removed from the list (sdd-062), most recent
- * first. Who removed it comes from [memberProfiles], the map the cart already resolved, so this
- * sheet never reads profiles on its own.
+ * Trash bottom sheet: items removed from the list (sdd-062), most recent first, each with a
+ * "Restore" button that puts it back on the list. Who removed it comes from [memberProfiles], the
+ * map the cart already resolved, so this sheet never reads profiles on its own.
+ *
+ * @param canRestore false on a finished list: it is read-only, so restoring would be rejected.
+ * @param restoringIds items whose restore is in flight; their button shows progress.
  */
 @Composable
 internal fun TrashContent(
     items: StableList<TrashedProduct>,
     isLoading: Boolean,
     memberProfiles: Map<String, UserProfile>,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    canRestore: Boolean = false,
+    restoringIds: Set<String> = emptySet(),
+    hasRestoreError: Boolean = false,
+    onRestore: (TrashedProduct) -> Unit = {}
 ) {
     Column(
         modifier = modifier
@@ -66,6 +77,17 @@ internal fun TrashContent(
         )
         Spacer(modifier = Modifier.height(16.dp))
 
+        if (hasRestoreError) {
+            Text(
+                text = stringResource(R.string.cart_trash_restore_error),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier
+                    .padding(bottom = 8.dp)
+                    .testTag("trash_restore_error")
+            )
+        }
+
         when {
             isLoading -> Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator()
@@ -80,7 +102,13 @@ internal fun TrashContent(
 
             else -> LazyColumn(modifier = Modifier.testTag("trash_list")) {
                 itemsIndexed(items, key = { _, item -> "${item.product.id}_${item.deletedAt}" }) { index, item ->
-                    TrashRow(item = item, profile = item.deletedBy?.let(memberProfiles::get))
+                    TrashRow(
+                        item = item,
+                        profile = item.deletedBy?.let(memberProfiles::get),
+                        canRestore = canRestore,
+                        isRestoring = item.product.id in restoringIds,
+                        onRestore = { onRestore(item) }
+                    )
                     if (index < items.lastIndex) {
                         HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
                     }
@@ -92,7 +120,13 @@ internal fun TrashContent(
 }
 
 @Composable
-private fun TrashRow(item: TrashedProduct, profile: UserProfile?) {
+private fun TrashRow(
+    item: TrashedProduct,
+    profile: UserProfile?,
+    canRestore: Boolean,
+    isRestoring: Boolean,
+    onRestore: () -> Unit
+) {
     val quantityFormat = remember { DecimalFormat("#.##") }
     val dateFormat = remember { SimpleDateFormat("dd/MM HH:mm", Locale.getDefault()) }
     Row(
@@ -122,12 +156,29 @@ private fun TrashRow(item: TrashedProduct, profile: UserProfile?) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            Text(
+                text = dateFormat.format(Date(item.deletedAt)),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
-        Text(
-            text = dateFormat.format(Date(item.deletedAt)),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        if (canRestore) {
+            val restoreDescription = stringResource(R.string.cart_trash_restore_description, item.product.name)
+            Box(contentAlignment = Alignment.Center) {
+                TextButton(
+                    onClick = onRestore,
+                    enabled = !isRestoring,
+                    modifier = Modifier
+                        .semantics { contentDescription = restoreDescription }
+                        .testTag("trash_restore_${item.product.id}")
+                ) {
+                    Text(stringResource(R.string.cart_trash_restore))
+                }
+                if (isRestoring) {
+                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                }
+            }
+        }
     }
 }
 
@@ -145,7 +196,9 @@ private fun TrashContentPreview() {
                 )
             ),
             isLoading = false,
-            memberProfiles = mapOf("u1" to UserProfile(id = "u1", name = "Ana"))
+            memberProfiles = mapOf("u1" to UserProfile(id = "u1", name = "Ana")),
+            canRestore = true,
+            restoringIds = setOf("2")
         )
     }
 }

@@ -22,6 +22,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.dialog
 import androidx.navigation.navigation
 import androidx.navigation.toRoute
+import br.com.brunocarvalhs.howmuch.core.domain.model.Shopping
 import br.com.brunocarvalhs.howmuch.core.navigation.Navigator
 import br.com.brunocarvalhs.howmuch.core.navigation.mobile.AiChat
 import br.com.brunocarvalhs.howmuch.core.navigation.mobile.CartFlow
@@ -134,7 +135,11 @@ private fun NavGraphBuilder.trashDestination(navigator: Navigator) {
             TrashContent(
                 items = uiState.items,
                 isLoading = uiState.isLoading,
-                memberProfiles = listUiState.memberProfiles
+                memberProfiles = listUiState.memberProfiles,
+                canRestore = listUiState.shopping?.status != Shopping.Status.FINISH,
+                restoringIds = uiState.restoringIds,
+                hasRestoreError = uiState.hasRestoreError,
+                onRestore = viewModel::restore
             )
         }
     }
