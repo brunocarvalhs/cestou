@@ -42,6 +42,7 @@ import br.com.brunocarvalhs.howmuch.core.domain.model.Product
 import br.com.brunocarvalhs.howmuch.core.domain.model.ProductActivity
 import br.com.brunocarvalhs.howmuch.core.domain.model.UserProfile
 import br.com.brunocarvalhs.howmuch.core.domain.model.withActivity
+import br.com.brunocarvalhs.howmuch.core.ui.components.ProductThumbnail
 import br.com.brunocarvalhs.howmuch.core.ui.components.UserAvatar
 import br.com.brunocarvalhs.howmuch.core.ui.extensions.formatQuantity
 import br.com.brunocarvalhs.howmuch.core.ui.extensions.rememberCurrencyFormatter
@@ -120,7 +121,8 @@ internal fun ProductListItem(
                 ProductThumbnail(
                     name = product.name,
                     imageUrl = product.imageUrl,
-                    dimmed = product.isPurchased
+                    dimmed = product.isPurchased,
+                    testTagPrefix = "cart_product"
                 )
 
                 Spacer(modifier = Modifier.width(12.dp))

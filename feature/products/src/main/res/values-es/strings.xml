@@ -14,6 +14,10 @@
     <string name="product_barcode_hint_no_barcode">No encontramos un código de barras en la foto</string>
     <string name="product_barcode_use_ai">Usar IA</string>
     <string name="product_barcode_detected">Código leído: %1$s</string>
+    <string name="product_photo_confirm_search_hint">Buscar en los productos encontrados</string>
+    <string name="product_photo_confirm_search_empty">Ningún producto con “%1$s”</string>
+    <string name="product_photo_confirm_search_clear">Borrar búsqueda</string>
+    <string name="product_photo_item_edit_name">Editar nombre</string>
     <string name="product_header_add_to">Añadir a %s</string>
 
     <string name="product_error_load_image">Error al cargar la imagen</string>
