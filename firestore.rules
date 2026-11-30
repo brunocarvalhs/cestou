@@ -22,7 +22,7 @@ rules_version = '2';
 // denied by the catch-all at the end.
 //   /shopping/{id}                              (feature/shopping ShoppingRepositoryImpl)
 //   /shopping/{id}/products/{id}                (feature/products ProductRepositoryImpl)
-//   /shopping/{id}/trash/{id}                   (feature/products ProductRepositoryImpl)
+//   /shopping/{id}/trash/{id}                   (feature/products ProductTrashRepositoryImpl)
 //   /users/{uid}                                (core/data UserRepositoryImpl)
 //   /users/{uid}/common-products/{id}           (feature/products CommonProductRepositoryImpl)
 //   /users/{uid}/preferences/{id}               (core/data MonthlyGoalRepositoryImpl)
