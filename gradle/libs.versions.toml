@@ -2,6 +2,8 @@
 agp = "9.5.2"
 appcompat = "1.8.0"
 compileSdk = "37"
+# Minor SDK release: Compose 1.13 (BOM 2026.11) requires compiling against 37.1.
+compileSdkMinor = "1"
 minSdk = "28"
 targetSdk = "37"
 coreKtx = "1.19.1"
