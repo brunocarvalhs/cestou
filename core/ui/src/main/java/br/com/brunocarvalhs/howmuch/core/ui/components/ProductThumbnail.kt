@@ -15,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -43,6 +44,7 @@ fun ProductThumbnail(
     dimmed: Boolean = false,
     size: Dp = 40.dp,
     testTagPrefix: String = "product",
+    shape: Shape = CircleShape,
 ) {
     /** Falls back to the letter when the photo fails, instead of a blank or broken image. */
     var failed by remember(imageUrl) { mutableStateOf(false) }
@@ -51,7 +53,7 @@ fun ProductThumbnail(
     Box(
         modifier = modifier
             .size(size)
-            .clip(CircleShape)
+            .clip(shape)
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .alpha(if (dimmed) DIMMED_ALPHA else 1f),
         contentAlignment = Alignment.Center

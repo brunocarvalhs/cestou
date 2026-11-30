@@ -3,18 +3,25 @@ package br.com.brunocarvalhs.howmuch.feature.products.presentation.components.pr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -46,6 +53,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -62,7 +70,7 @@ import br.com.brunocarvalhs.howmuch.core.ui.R as CoreR
 private const val QUANTITY_STEP = 1.0
 private const val MIN_QUANTITY = 1.0
 private const val NAME_MAX_LINES = 2
-private val THUMBNAIL_SIZE = 56.dp
+private val THUMBNAIL_SIZE = 88.dp
 
 @Composable
 internal fun ProductAnalysisConfirmation(
@@ -198,36 +206,54 @@ private fun AnalysisResultItem(
     onRemove: () -> Unit
 ) {
     CestouCard(modifier = Modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.Top) {
+        Row(modifier = Modifier.height(IntrinsicSize.Min), verticalAlignment = Alignment.Top) {
             ProductThumbnail(
                 name = product.name,
                 imageUrl = product.imageUrl,
                 size = THUMBNAIL_SIZE,
-                testTagPrefix = "photo_item"
+                testTagPrefix = "photo_item",
+                shape = RoundedCornerShape(16.dp)
             )
             Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                EditableName(name = product.name, onNameChange = { onUpdate(product.copy(name = it)) })
-                Spacer(Modifier.height(8.dp))
+            /** Remove sits top-right and the stepper bottom-right, as far apart as the card allows. */
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .heightIn(min = THUMBNAIL_SIZE),
+                verticalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(verticalAlignment = Alignment.Top) {
+                    Box(modifier = Modifier.weight(1f)) {
+                        EditableName(name = product.name, onNameChange = { onUpdate(product.copy(name = it)) })
+                    }
+                    IconButton(
+                        onClick = onRemove,
+                        modifier = Modifier
+                            .padding(start = 4.dp)
+                            .offset(x = 8.dp, y = (-8).dp)
+                            .testTag("photo_item_remove")
+                    ) {
+                        Icon(
+                            Icons.Default.Close,
+                            contentDescription = stringResource(R.string.product_photo_item_remove),
+                            tint = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     CategoryChip(category = product.category, modifier = Modifier.weight(1f, fill = false))
-                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.width(12.dp))
                     QuantityStepper(
                         quantity = product.quantity,
                         onQuantityChange = { onUpdate(product.copy(quantity = it)) }
                     )
                 }
-            }
-            IconButton(onClick = onRemove, modifier = Modifier.testTag("photo_item_remove")) {
-                Icon(
-                    Icons.Default.Close,
-                    contentDescription = stringResource(R.string.product_photo_item_remove),
-                    tint = MaterialTheme.colorScheme.error
-                )
             }
         }
     }
@@ -284,24 +310,34 @@ private fun CategoryChip(category: String, modifier: Modifier = Modifier) {
     }
 }
 
+/** Pill with roomy − / + targets, kept away from the remove button. */
 @Composable
 private fun QuantityStepper(quantity: Double, onQuantityChange: (Double) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        IconButton(
-            modifier = Modifier.size(32.dp),
-            onClick = { onQuantityChange((quantity - QUANTITY_STEP).coerceAtLeast(MIN_QUANTITY)) }
-        ) {
-            Icon(
-                Icons.Default.Remove,
-                contentDescription = stringResource(CoreR.string.content_description_remove_unit)
+    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceVariant) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(
+                modifier = Modifier.size(40.dp).testTag("photo_item_decrease"),
+                enabled = quantity > MIN_QUANTITY,
+                onClick = { onQuantityChange((quantity - QUANTITY_STEP).coerceAtLeast(MIN_QUANTITY)) }
+            ) {
+                Icon(
+                    Icons.Default.Remove,
+                    contentDescription = stringResource(CoreR.string.content_description_remove_unit)
+                )
+            }
+            Text(
+                text = quantity.formatQuantity(),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.widthIn(min = 24.dp)
             )
-        }
-        Text(text = quantity.formatQuantity(), style = MaterialTheme.typography.titleSmall)
-        IconButton(
-            modifier = Modifier.size(32.dp),
-            onClick = { onQuantityChange(quantity + QUANTITY_STEP) }
-        ) {
-            Icon(Icons.Default.Add, contentDescription = stringResource(CoreR.string.content_description_add_unit))
+            IconButton(
+                modifier = Modifier.size(40.dp).testTag("photo_item_increase"),
+                onClick = { onQuantityChange(quantity + QUANTITY_STEP) }
+            ) {
+                Icon(Icons.Default.Add, contentDescription = stringResource(CoreR.string.content_description_add_unit))
+            }
         }
     }
 }
