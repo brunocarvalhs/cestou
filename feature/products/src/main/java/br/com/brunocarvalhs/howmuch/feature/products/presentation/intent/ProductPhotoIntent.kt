@@ -16,6 +16,7 @@ internal data class ProductPhotoIntent(
     val onConfirmationMessageShown: () -> Unit = {},
     val onErrorMessageShown: () -> Unit = {},
     val onBarcodeDetected: (String) -> Unit = {},
+    val onBarcodeMissing: () -> Unit = {},
     val onCameraModeSelected: (CameraMode, ModeChangeSource) -> Unit = { _, _ -> },
     val onBarcodeHintDismissed: () -> Unit = {}
 )

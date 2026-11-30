@@ -25,7 +25,7 @@ internal data class ProductPhotoUiState(
 )
 
 /** Why the barcode camera suggests switching to the AI photo. */
-internal enum class BarcodeHint { NOT_FOUND, NOTHING_READ }
+internal enum class BarcodeHint { NOT_FOUND, NO_BARCODE }
 
 /** How the camera mode changed, for analytics. */
 internal enum class ModeChangeSource { TAP, SWIPE, NOT_FOUND, HINT }

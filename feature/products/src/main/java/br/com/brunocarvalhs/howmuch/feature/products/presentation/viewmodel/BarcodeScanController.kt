@@ -11,25 +11,21 @@ import br.com.brunocarvalhs.howmuch.feature.products.presentation.state.BarcodeH
 import br.com.brunocarvalhs.howmuch.feature.products.presentation.state.ModeChangeSource
 import br.com.brunocarvalhs.howmuch.feature.products.presentation.state.ProductPhotoUiState
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
 
-/** After this long in BARCODE mode without reading anything, suggest the AI photo. */
-internal const val BARCODE_HINT_DELAY_MILLIS = 8_000L
-
 /** `source` of [AnalyticsEvents.PRODUCT_PHOTO_SCAN_PERFORMED] when the catalog identified the product. */
 private const val SCAN_SOURCE_BARCODE = "barcode"
 
 /**
- * Barcode side of the product camera (sdd-063): camera mode (and remembering it), catalog lookup,
- * the "not found" / "nothing read" hints and their timer. Kept out of [ProductPhotoViewModel] so the
- * photo flow stays small and this logic is testable without Android. Unscoped: each ViewModel gets
- * its own instance and hands it its scope and state through [attach].
+ * Barcode side of the product camera (sdd-063): camera mode (and remembering it), catalog lookup
+ * of the code read when the user taps the shutter, and the "not found" / "no barcode" hints.
+ * Kept out of [ProductPhotoViewModel] so the photo flow stays small and this logic is testable
+ * without Android. Unscoped: each ViewModel gets its own instance and hands it its scope and state
+ * through [attach].
  */
 internal class BarcodeScanController @Inject constructor(
     private val lookup: ProductBarcodeLookupUseCase,
@@ -39,13 +35,6 @@ internal class BarcodeScanController @Inject constructor(
     private lateinit var scope: CoroutineScope
     private lateinit var state: MutableStateFlow<ProductPhotoUiState>
     private var shoppingId: String = ""
-
-    /** Last code sent to the catalog; the camera keeps reading it while it stays in frame. */
-    private var lastCode: String? = null
-    private var hintJob: Job? = null
-
-    /** The "nothing read" hint shows at most once per camera opening. */
-    private var nothingReadShown = false
 
     /** Binds the controller to its ViewModel; call once, before [start]. */
     fun attach(scope: CoroutineScope, state: MutableStateFlow<ProductPhotoUiState>, shoppingId: String) {
@@ -65,13 +54,11 @@ internal class BarcodeScanController @Inject constructor(
                 .onFailure { Timber.e(it, "Could not read the saved camera mode") }
                 .getOrNull()
             state.update { it.copy(cameraMode = saved ?: CameraMode.BARCODE, isCameraModeReady = true) }
-            armHintTimer()
         }
     }
 
     fun selectMode(mode: CameraMode, source: ModeChangeSource) {
         if (!state.value.barcodeEnabled || mode == state.value.cameraMode) return
-        lastCode = null
         state.update { it.copy(cameraMode = mode, barcodeHint = null) }
         analytics.trackEvent(
             AnalyticsEvents.PRODUCT_CAMERA_MODE_CHANGED,
@@ -80,21 +67,19 @@ internal class BarcodeScanController @Inject constructor(
         scope.launch {
             runCatching { modeRepository.save(mode) }.onFailure { Timber.e(it, "Could not save the camera mode") }
         }
-        armHintTimer()
     }
 
     /**
      * A catalog hit goes straight to the confirmation list; a miss or a lookup error shows the
-     * "not found" hint (no automatic photo: the user chose the mode). Ignored outside BARCODE mode,
-     * while anything else is in progress, and for the code already looked up.
+     * "not found" hint (no automatic photo: the user chose the mode). Each code comes from a shutter
+     * tap, so a repeated code is looked up again. Ignored outside BARCODE mode and while anything
+     * else is in progress.
      */
     fun onCode(code: String) {
         val current = state.value
         val busy = current.isAnalyzing || current.isLookingUpBarcode || current.capturedImageUri != null ||
             current.analysisResult.isNotEmpty()
-        if (current.cameraMode != CameraMode.BARCODE || busy || code == lastCode) return
-        lastCode = code
-        hintJob?.cancel()
+        if (current.cameraMode != CameraMode.BARCODE || busy) return
         state.update { it.copy(isLookingUpBarcode = true, barcodeHint = null, errorMessage = null) }
 
         scope.launch {
@@ -130,24 +115,14 @@ internal class BarcodeScanController @Inject constructor(
         state.update { it.copy(barcodeHint = null) }
     }
 
-    /** Back to the camera after a photo: the same code may be looked up again. */
-    fun onRetake() {
-        lastCode = null
-    }
-
-    private fun armHintTimer() {
-        hintJob?.cancel()
-        if (state.value.cameraMode != CameraMode.BARCODE || nothingReadShown) return
-        hintJob = scope.launch {
-            delay(BARCODE_HINT_DELAY_MILLIS)
-            val current = state.value
-            val idle = current.cameraMode == CameraMode.BARCODE && current.barcodeHint == null &&
-                !current.isLookingUpBarcode && current.analysisResult.isEmpty()
-            if (idle) {
-                nothingReadShown = true
-                showHint(BarcodeHint.NOTHING_READ)
-            }
-        }
+    /** The shutter photo had no readable barcode: offer the AI photo instead. */
+    fun onBarcodeMissing() {
+        if (state.value.cameraMode != CameraMode.BARCODE) return
+        state.update { it.copy(barcodeHint = BarcodeHint.NO_BARCODE) }
+        analytics.trackEvent(
+            AnalyticsEvents.PRODUCT_BARCODE_HINT_SHOWN,
+            mapOf(AnalyticsParams.REASON to BarcodeHint.NO_BARCODE.analyticsValue)
+        )
     }
 
     private fun showHint(hint: BarcodeHint) {

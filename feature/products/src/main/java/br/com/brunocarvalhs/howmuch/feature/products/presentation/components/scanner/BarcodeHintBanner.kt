@@ -27,8 +27,8 @@ import br.com.brunocarvalhs.howmuch.feature.products.presentation.state.BarcodeH
 import br.com.brunocarvalhs.howmuch.core.ui.R as CoreR
 
 /**
- * Way out of the barcode camera (sdd-063): the code wasn't in the catalog, or nothing was read for
- * a while. "Use AI" switches to the photo mode; it never takes a photo by itself. Announced politely
+ * Way out of the barcode camera (sdd-063): the code wasn't in the catalog, or the photo had no
+ * barcode. "Use AI" switches to the photo mode; it never takes a photo by itself. Announced politely
  * by TalkBack when it appears.
  */
 @Composable
@@ -56,7 +56,7 @@ internal fun BarcodeHintBanner(
                 text = stringResource(
                     when (hint) {
                         BarcodeHint.NOT_FOUND -> R.string.product_barcode_hint_not_found
-                        BarcodeHint.NOTHING_READ -> R.string.product_barcode_hint_nothing_read
+                        BarcodeHint.NO_BARCODE -> R.string.product_barcode_hint_no_barcode
                     }
                 ),
                 style = MaterialTheme.typography.bodyMedium,

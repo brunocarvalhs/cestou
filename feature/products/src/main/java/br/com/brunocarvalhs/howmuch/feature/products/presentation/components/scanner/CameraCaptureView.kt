@@ -6,6 +6,7 @@ import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
+import androidx.camera.core.ImageProxy
 import androidx.camera.core.UseCaseGroup
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
@@ -29,8 +30,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -58,12 +61,21 @@ import java.util.concurrent.Executors
 /** Shutter row height (80dp button + 48dp bottom padding), reserved so the mode strip never moves. */
 private val CONTROLS_HEIGHT = 128.dp
 
+/** Room for the two-line instruction under its 96dp top padding. */
+private val GUIDE_TOP_INSET = 168.dp
+
+/** Shutter row plus the mode strip (48dp) and its 16dp gap. */
+private val GUIDE_BOTTOM_INSET_WITH_MODES = 192.dp
+
+/** Detected-code chip and its gap, above the mode strip in the barcode mode. */
+private val DETECTED_CODE_HEIGHT = 56.dp
+
 /**
  * Live camera for the product photo flow. With [modeSelectorEnabled] it shows the mode strip
- * (sdd-063): in [CameraMode.BARCODE] a barcode analyzer runs on its own single-thread executor (shut
- * down with the composable, see G11) and reports codes through [onBarcodeScan]; in [CameraMode.PHOTO]
- * the shutter and gallery appear and the analyzer is detached. The camera is bound once per opening:
- * switching modes only attaches or detaches the analyzer, so the preview never goes black.
+ * (sdd-063). Nothing is read until the shutter is tapped: in [CameraMode.BARCODE] the tap takes an
+ * in-memory photo and reads its barcode ([onBarcodeScan], or [onBarcodeMissing] when there is none);
+ * in [CameraMode.PHOTO] it saves the photo for the AI ([onImageCaptured]) and the gallery shows up.
+ * The camera is bound once per opening, so switching modes never blacks out the preview.
  */
 @Composable
 internal fun CameraCaptureView(
@@ -75,6 +87,7 @@ internal fun CameraCaptureView(
     hint: BarcodeHint? = null,
     onModeChange: (CameraMode, ModeChangeSource) -> Unit = { _, _ -> },
     onBarcodeScan: (String) -> Unit = {},
+    onBarcodeMissing: () -> Unit = {},
     onHintDismiss: () -> Unit = {},
 ) {
     if (LocalInspectionMode.current) {
@@ -86,11 +99,15 @@ internal fun CameraCaptureView(
     val lifecycleOwner = LocalLifecycleOwner.current
     val imageCapture = remember { ImageCapture.Builder().build() }
     val currentOnBarcode = rememberUpdatedState(onBarcodeScan)
+    val currentOnBarcodeMissing = rememberUpdatedState(onBarcodeMissing)
     val currentOnImageCaptured = rememberUpdatedState(onImageCaptured)
+    val barcodeReader = remember(modeSelectorEnabled) { if (modeSelectorEnabled) ProductBarcodeReader() else null }
+    var isReading by remember { mutableStateOf(false) }
+    val readsBarcode = modeSelectorEnabled && mode == CameraMode.BARCODE
+
+    /** Code currently seen in the viewfinder: shown to the user, looked up only on the shutter tap. */
+    var detectedCode by remember { mutableStateOf<String?>(null) }
     val analysisExecutor = remember { Executors.newSingleThreadExecutor() }
-    val barcodeAnalyzer = remember(modeSelectorEnabled) {
-        if (modeSelectorEnabled) ProductBarcodeAnalyzer { code -> currentOnBarcode.value(code) } else null
-    }
     val imageAnalysis = remember(modeSelectorEnabled) {
         if (modeSelectorEnabled) {
             ImageAnalysis.Builder().setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build()
@@ -99,23 +116,41 @@ internal fun CameraCaptureView(
         }
     }
 
-    DisposableEffect(barcodeAnalyzer) {
-        onDispose { barcodeAnalyzer?.close() }
+    DisposableEffect(barcodeReader) {
+        onDispose { barcodeReader?.close() }
     }
     DisposableEffect(Unit) {
         onDispose { analysisExecutor.shutdown() }
     }
-    /** Without an analyzer CameraX delivers no frames, so the photo mode doesn't run ML Kit at all. */
-    LaunchedEffect(mode, imageAnalysis, barcodeAnalyzer) {
-        if (imageAnalysis == null || barcodeAnalyzer == null) return@LaunchedEffect
-        if (mode == CameraMode.BARCODE) {
-            imageAnalysis.setAnalyzer(analysisExecutor, barcodeAnalyzer)
+    /** Viewfinder reading runs only in the barcode mode; without an analyzer CameraX delivers no frames. */
+    LaunchedEffect(readsBarcode, imageAnalysis, barcodeReader) {
+        if (imageAnalysis == null || barcodeReader == null) return@LaunchedEffect
+        if (readsBarcode) {
+            imageAnalysis.setAnalyzer(analysisExecutor, barcodeReader.liveAnalyzer { detectedCode = it })
         } else {
             imageAnalysis.clearAnalyzer()
+            detectedCode = null
         }
     }
 
-    val takePhoto: () -> Unit = { takePhoto(context, imageCapture) { currentOnImageCaptured.value(it) } }
+    val onShutter: () -> Unit = {
+        val seen = detectedCode
+        if (readsBarcode && barcodeReader != null) {
+            when {
+                isReading || isLookingUp -> Unit
+                seen != null -> currentOnBarcode.value(seen)
+                else -> {
+                    isReading = true
+                    readBarcode(context, imageCapture, barcodeReader) { code ->
+                        isReading = false
+                        if (code != null) currentOnBarcode.value(code) else currentOnBarcodeMissing.value()
+                    }
+                }
+            }
+        } else {
+            takePhoto(context, imageCapture) { currentOnImageCaptured.value(it) }
+        }
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         AndroidView(
@@ -132,7 +167,16 @@ internal fun CameraCaptureView(
             targetValue = if (shownMode == CameraMode.BARCODE) GUIDE_ASPECT_BARCODE else GUIDE_ASPECT_PHOTO,
             label = "cameraGuideAspect"
         )
-        PriceTagScannerCanvas(aspect = guideAspect)
+        PriceTagScannerCanvas(
+            aspect = guideAspect,
+            topInset = GUIDE_TOP_INSET,
+            bottomInset = when {
+                readsBarcode -> GUIDE_BOTTOM_INSET_WITH_MODES + DETECTED_CODE_HEIGHT
+                modeSelectorEnabled -> GUIDE_BOTTOM_INSET_WITH_MODES
+                else -> CONTROLS_HEIGHT
+            },
+            highlighted = readsBarcode && detectedCode != null
+        )
 
         Crossfade(
             targetState = shownMode,
@@ -164,7 +208,7 @@ internal fun CameraCaptureView(
             )
         }
 
-        if (isLookingUp) {
+        if (isLookingUp || isReading) {
             CircularProgressIndicator(
                 modifier = Modifier
                     .align(Alignment.Center)
@@ -177,10 +221,11 @@ internal fun CameraCaptureView(
             modeSelectorEnabled = modeSelectorEnabled,
             mode = mode,
             hint = hint,
+            detectedCode = detectedCode.takeIf { readsBarcode },
             onModeChange = onModeChange,
             onHintDismiss = onHintDismiss,
             onGalleryClick = onGalleryClick,
-            onCaptureClick = takePhoto,
+            onCaptureClick = onShutter,
             modifier = Modifier.align(Alignment.BottomCenter)
         )
     }
@@ -192,13 +237,14 @@ private fun CameraBottomBar(
     modeSelectorEnabled: Boolean,
     mode: CameraMode,
     hint: BarcodeHint?,
+    detectedCode: String?,
     onModeChange: (CameraMode, ModeChangeSource) -> Unit,
     onHintDismiss: () -> Unit,
     onGalleryClick: () -> Unit,
     onCaptureClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val showControls = !modeSelectorEnabled || mode == CameraMode.PHOTO
+    val showGallery = !modeSelectorEnabled || mode == CameraMode.PHOTO
     Column(modifier = modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         AnimatedVisibility(
             visible = hint != null && mode == CameraMode.BARCODE,
@@ -218,20 +264,18 @@ private fun CameraBottomBar(
                 )
             }
         }
+        AnimatedVisibility(visible = detectedCode != null, enter = fadeIn(), exit = fadeOut()) {
+            /** Keeps the last number while fading out instead of collapsing mid-animation. */
+            val shown = remember { mutableStateOf("") }
+            detectedCode?.let { shown.value = it }
+            DetectedBarcodeChip(code = shown.value, modifier = Modifier.padding(bottom = 12.dp))
+        }
         if (modeSelectorEnabled) {
             CameraModeSelector(selected = mode, onSelect = onModeChange)
             Spacer(modifier = Modifier.height(16.dp))
         }
-        ShutterRow(visible = showControls, onGalleryClick = onGalleryClick, onCaptureClick = onCaptureClick)
-    }
-}
-
-/** Fixed-height slot for the shutter row; it fades in and out without moving the mode strip. */
-@Composable
-private fun ShutterRow(visible: Boolean, onGalleryClick: () -> Unit, onCaptureClick: () -> Unit) {
-    Box(modifier = Modifier.fillMaxWidth().height(CONTROLS_HEIGHT), contentAlignment = Alignment.TopCenter) {
-        AnimatedVisibility(visible = visible, enter = fadeIn(), exit = fadeOut()) {
-            CaptureControls(onGalleryClick = onGalleryClick, onCaptureClick = onCaptureClick)
+        Box(modifier = Modifier.fillMaxWidth().height(CONTROLS_HEIGHT), contentAlignment = Alignment.TopCenter) {
+            CaptureControls(onGalleryClick = onGalleryClick, onCaptureClick = onCaptureClick, showGallery = showGallery)
         }
     }
 }
@@ -280,6 +324,28 @@ private fun takePhoto(context: Context, imageCapture: ImageCapture, onSaved: (Ur
 
             override fun onError(exc: ImageCaptureException) {
                 Timber.e(exc, "Photo capture failed")
+            }
+        }
+    )
+}
+
+/** In-memory capture (no file) handed to the barcode reader; the result comes back on the main thread. */
+private fun readBarcode(
+    context: Context,
+    imageCapture: ImageCapture,
+    reader: ProductBarcodeReader,
+    onResult: (String?) -> Unit,
+) {
+    imageCapture.takePicture(
+        ContextCompat.getMainExecutor(context),
+        object : ImageCapture.OnImageCapturedCallback() {
+            override fun onCaptureSuccess(image: ImageProxy) {
+                reader.read(image, onResult)
+            }
+
+            override fun onError(exception: ImageCaptureException) {
+                Timber.e(exception, "Barcode capture failed")
+                onResult(null)
             }
         }
     )

@@ -20,7 +20,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -156,7 +155,7 @@ class BarcodeScanControllerTest {
     }
 
     @Test
-    fun `the same code is looked up once, until the mode changes`() = runTest {
+    fun `each shutter tap looks the code up again, even the same one`() = runTest {
         coEvery { lookup(GTIN) } returns Result.success(ProductLookupResult.NotFound)
         val controller = controller()
 
@@ -164,12 +163,41 @@ class BarcodeScanControllerTest {
         runCurrent()
         controller.onCode(GTIN)
         runCurrent()
-        controller.selectMode(CameraMode.PHOTO, ModeChangeSource.TAP)
-        controller.selectMode(CameraMode.BARCODE, ModeChangeSource.TAP)
-        controller.onCode(GTIN)
-        runCurrent()
 
         coVerify(exactly = 2) { lookup(GTIN) }
+    }
+
+    @Test
+    fun `a shutter photo without a barcode shows the no barcode hint`() = runTest {
+        val controller = controller()
+
+        controller.onBarcodeMissing()
+
+        assertEquals(BarcodeHint.NO_BARCODE, state.value.barcodeHint)
+        verify {
+            analytics.trackEvent(
+                AnalyticsEvents.PRODUCT_BARCODE_HINT_SHOWN,
+                mapOf(AnalyticsParams.REASON to "no_barcode")
+            )
+        }
+    }
+
+    @Test
+    fun `nothing is shown when the camera opens, before any tap`() = runTest {
+        controller()
+
+        assertNull(state.value.barcodeHint)
+        coVerify(exactly = 0) { lookup(any()) }
+    }
+
+    @Test
+    fun `a missing barcode is ignored in photo mode`() = runTest {
+        coEvery { repository.get() } returns CameraMode.PHOTO
+        val controller = controller()
+
+        controller.onBarcodeMissing()
+
+        assertNull(state.value.barcodeHint)
     }
 
     @Test
@@ -202,51 +230,6 @@ class BarcodeScanControllerTest {
         runCurrent()
 
         controller.selectMode(CameraMode.PHOTO, ModeChangeSource.NOT_FOUND)
-
-        assertNull(state.value.barcodeHint)
-    }
-
-    @Test
-    fun `nothing read for 8 seconds shows the hint once`() = runTest {
-        val controller = controller()
-
-        advanceTimeBy(BARCODE_HINT_DELAY_MILLIS + 1)
-        assertEquals(BarcodeHint.NOTHING_READ, state.value.barcodeHint)
-        verify {
-            analytics.trackEvent(
-                AnalyticsEvents.PRODUCT_BARCODE_HINT_SHOWN,
-                mapOf(AnalyticsParams.REASON to "nothing_read")
-            )
-        }
-
-        controller.dismissHint()
-        controller.selectMode(CameraMode.PHOTO, ModeChangeSource.TAP)
-        controller.selectMode(CameraMode.BARCODE, ModeChangeSource.TAP)
-        advanceTimeBy(BARCODE_HINT_DELAY_MILLIS + 1)
-
-        assertNull(state.value.barcodeHint)
-    }
-
-    @Test
-    fun `reading a code restarts the 8 second countdown`() = runTest {
-        coEvery { lookup(GTIN) } coAnswers { Result.success(ProductLookupResult.NotFound) }
-        val controller = controller()
-
-        advanceTimeBy(BARCODE_HINT_DELAY_MILLIS - 1_000)
-        controller.onCode(GTIN)
-        runCurrent()
-        controller.dismissHint()
-        advanceTimeBy(2_000)
-
-        assertNull(state.value.barcodeHint)
-    }
-
-    @Test
-    fun `no hint timer in photo mode`() = runTest {
-        coEvery { repository.get() } returns CameraMode.PHOTO
-        controller()
-
-        advanceTimeBy(BARCODE_HINT_DELAY_MILLIS * 2)
 
         assertNull(state.value.barcodeHint)
     }

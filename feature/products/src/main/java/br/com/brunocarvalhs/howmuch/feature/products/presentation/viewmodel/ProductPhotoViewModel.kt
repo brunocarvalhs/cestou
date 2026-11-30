@@ -85,6 +85,7 @@ internal class ProductPhotoViewModel @Inject constructor(
         onConfirmationMessageShown = { onConfirmationMessageShown() },
         onErrorMessageShown = { onErrorMessageShown() },
         onBarcodeDetected = { code -> barcodeScan.onCode(code) },
+        onBarcodeMissing = { barcodeScan.onBarcodeMissing() },
         onCameraModeSelected = { mode, source -> barcodeScan.selectMode(mode, source) },
         onBarcodeHintDismissed = { barcodeScan.dismissHint() }
     )
@@ -95,7 +96,6 @@ internal class ProductPhotoViewModel @Inject constructor(
 
     private fun retake() {
         analyticsTracker.trackAction(AnalyticsElements.PRODUCT_PHOTO_RETAKE)
-        barcodeScan.onRetake()
         _uiState.update { it.copy(capturedImageUri = null, analysisResult = emptyList(), errorMessage = null) }
     }
 

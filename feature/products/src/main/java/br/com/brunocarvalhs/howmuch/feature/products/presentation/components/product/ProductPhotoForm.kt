@@ -108,6 +108,7 @@ internal fun ProductPhotoForm(
                 hint = uiState.barcodeHint,
                 onModeChange = { mode, source -> intent.onCameraModeSelected(mode, source) },
                 onBarcodeScan = { intent.onBarcodeDetected(it) },
+                onBarcodeMissing = { intent.onBarcodeMissing() },
                 onHintDismiss = { intent.onBarcodeHintDismissed() }
             )
 
