@@ -358,6 +358,24 @@ await t('sender cannot mark someone else notification as read', () =>
 await t('notifications cannot be deleted', () =>
   assertFails(deleteDoc(doc(owner(), 'notifications', 'n1'))));
 
+console.log('\n== shopping/{id}/trash (sdd-062) ==');
+const trashRecord = (id) => ({ id, product: { id, name: 'Arroz', quantity: 1 }, deletedAt: 1, deletedBy: EDITOR });
+await seed();
+await t('member records a removed item', () =>
+  assertSucceeds(setDoc(doc(editor(), 'shopping', LIST_ID, 'trash', 'p1'), trashRecord('p1'))));
+await t('member overwrites the record when the same item is removed again', () =>
+  assertSucceeds(setDoc(doc(owner(), 'shopping', LIST_ID, 'trash', 'p1'), trashRecord('p1'))));
+await t('trash record id must match the document id', () =>
+  assertFails(setDoc(doc(editor(), 'shopping', LIST_ID, 'trash', 'p2'), trashRecord('wrong'))));
+await t('member reads the trash', () =>
+  assertSucceeds(getDocs(collection(editor(), 'shopping', LIST_ID, 'trash'))));
+await t('outsider cannot read the trash', () =>
+  assertFails(getDocs(collection(outsider(), 'shopping', LIST_ID, 'trash'))));
+await t('outsider cannot write to the trash', () =>
+  assertFails(setDoc(doc(outsider(), 'shopping', LIST_ID, 'trash', 'p9'), trashRecord('p9'))));
+await t('member drops the record on undo', () =>
+  assertSucceeds(deleteDoc(doc(editor(), 'shopping', LIST_ID, 'trash', 'p1'))));
+
 console.log('\n== unmapped paths ==');
 await t('unknown top-level collection is denied', () =>
   assertFails(setDoc(doc(owner(), 'whatever', 'x'), { a: 1 })));

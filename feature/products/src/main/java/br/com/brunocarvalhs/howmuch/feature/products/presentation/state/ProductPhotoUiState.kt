@@ -10,5 +10,11 @@ internal data class ProductPhotoUiState(
     val isAnalyzing: Boolean = false,
     val analysisResult: List<Product> = emptyList(),
     val errorMessage: String? = null,
-    val confirmationMessage: String? = null
+    val confirmationMessage: String? = null,
+    /** Live barcode reading is on (remote toggle `feat_barcode_scan_enabled`). */
+    val barcodeEnabled: Boolean = false,
+    /** A scanned barcode is being looked up in the catalog. */
+    val isLookingUpBarcode: Boolean = false,
+    /** Bumped to make the camera take a photo by itself (barcode not in the catalog → AI). */
+    val captureRequest: Int = 0
 )

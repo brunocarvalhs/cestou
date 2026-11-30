@@ -1,5 +1,5 @@
 appId: br.com.brunocarvalhs.howmuch
-name: Products - add, category, camera step, purchase, edit and delete
+name: Products - add, category, camera step, purchase, edit, delete with undo and trash
 tags:
   - products
 ---
@@ -99,7 +99,23 @@ tags:
     id: cart_menu_clear_purchased
 - back
 
-# Excluir deslizando
+# Excluir deslizando e desfazer pelo snackbar (sdd-062)
+- swipe:
+    from:
+      id: cart_product_item
+    direction: LEFT
+- extendedWaitUntil:
+    visible:
+      id: cart_snackbar_undo_button
+    timeout: 4000
+- tapOn:
+    id: cart_snackbar_undo_button
+- extendedWaitUntil:
+    visible:
+      id: cart_product_item
+    timeout: 5000
+
+# Excluir de novo, sem desfazer: o item vai para a lixeira da lista
 - swipe:
     from:
       id: cart_product_item
@@ -108,11 +124,37 @@ tags:
     timeout: 3000
 - assertNotVisible:
     id: cart_product_item
+- tapOn:
+    id: cart_more_button
+- tapOn:
+    id: cart_menu_trash
+- extendedWaitUntil:
+    visible:
+      id: trash_list
+    timeout: 5000
+- assertVisible:
+    id: trash_list
+- back
 
-# Limpeza
+# Limpeza: exclui a lista, desfaz pelo snackbar e exclui de vez
 - tapOn:
     id: cart_back_button
 - runFlow:
     file: ../subflows/delete_list.yaml
     env:
       LIST_NAME: ${output.listName}
+- extendedWaitUntil:
+    visible:
+      id: shopping_snackbar_undo_button
+    timeout: 4000
+- tapOn:
+    id: shopping_snackbar_undo_button
+- assertVisible: ${output.listName}
+- runFlow:
+    file: ../subflows/delete_list.yaml
+    env:
+      LIST_NAME: ${output.listName}
+- extendedWaitUntil:
+    notVisible:
+      id: shopping_snackbar_undo_button
+    timeout: 8000

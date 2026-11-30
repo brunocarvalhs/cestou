@@ -20,8 +20,11 @@ import br.com.brunocarvalhs.howmuch.core.domain.usecase.SortProductsUseCase
 import br.com.brunocarvalhs.howmuch.core.navigation.Navigator
 import br.com.brunocarvalhs.howmuch.core.navigation.navJson
 import br.com.brunocarvalhs.howmuch.core.remoteconfig.contract.FeatureFlagService
+import br.com.brunocarvalhs.howmuch.core.remoteconfig.model.FeatureFlagKeys
 import br.com.brunocarvalhs.howmuch.feature.cart.navigation.ConfirmItemRoute
 import br.com.brunocarvalhs.howmuch.feature.cart.navigation.FinishPurchaseRoute
+import br.com.brunocarvalhs.howmuch.feature.cart.navigation.TrashRoute
+import br.com.brunocarvalhs.howmuch.feature.cart.presentation.state.CartEvent
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -30,13 +33,17 @@ import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -120,12 +127,12 @@ class CartViewModelTest {
     @Test
     fun `onDeleteProduct deletes the product and tracks the event`() = runTest {
         val product = Product(id = "p1", name = "Milk", quantity = 1.0, price = 5.0)
-        coEvery { productsUseCase.delete("p1", "list1") } returns Result.success(Unit)
+        coEvery { productsUseCase.remove(product, "list1") } returns Result.success(Unit)
         val vm = viewModel()
 
         vm.intent.onDeleteProduct(product)
 
-        coVerify { productsUseCase.delete("p1", "list1") }
+        coVerify { productsUseCase.remove(product, "list1") }
         coVerify {
             analyticsTracker.trackEvent(
                 AnalyticsEvents.CART_PRODUCT_DELETED,
@@ -135,14 +142,83 @@ class CartViewModelTest {
     }
 
     @Test
+    fun `onDeleteProduct emits the undo event carrying the removed product`() = runTest {
+        val product = Product(id = "p1", name = "Milk", quantity = 2.0, price = 5.0)
+        coEvery { productsUseCase.remove(product, "list1") } returns Result.success(Unit)
+        val vm = viewModel()
+
+        vm.intent.onDeleteProduct(product)
+
+        assertEquals(CartEvent.ProductDeleted(product), vm.events.first())
+    }
+
+    @Test
+    fun `onDeleteProduct emits no undo event when the toggle is off`() = runTest {
+        every { featureFlags.isEnabled(FeatureFlagKeys.UNDO_DELETE_ENABLED, any()) } returns false
+        val product = Product(id = "p1", name = "Milk", quantity = 1.0)
+        coEvery { productsUseCase.remove(product, "list1") } returns Result.success(Unit)
+        val vm = viewModel()
+
+        vm.intent.onDeleteProduct(product)
+
+        assertNull(withTimeoutOrNull(EVENT_WAIT_MILLIS) { vm.events.first() })
+    }
+
+    @Test
+    fun `onDeleteProduct emits no undo event when the removal fails`() = runTest {
+        val product = Product(id = "p1", name = "Milk", quantity = 1.0)
+        coEvery { productsUseCase.remove(product, "list1") } returns Result.failure(IllegalStateException("locked"))
+        val vm = viewModel()
+
+        vm.intent.onDeleteProduct(product)
+
+        assertNull(withTimeoutOrNull(EVENT_WAIT_MILLIS) { vm.events.first() })
+        verify(exactly = 0) { analyticsTracker.trackEvent(AnalyticsEvents.CART_PRODUCT_DELETED, any()) }
+    }
+
+    @Test
+    fun `onUndoDelete restores the same product and tracks the undo`() = runTest {
+        val product = Product(id = "p1", name = "Milk", quantity = 2.0, price = 5.0)
+        coEvery { productsUseCase.restore(product, "list1") } returns Result.success(Unit)
+        val vm = viewModel()
+
+        vm.intent.onUndoDelete(product)
+
+        coVerify { productsUseCase.restore(product, "list1") }
+        verify {
+            analyticsTracker.trackEvent(
+                AnalyticsEvents.CART_PRODUCT_DELETE_UNDONE,
+                mapOf("shopping_id" to "list1", "product_id" to "p1")
+            )
+        }
+    }
+
+    @Test
+    fun `onOpenTrash navigates to the trash of this list`() {
+        val vm = viewModel()
+
+        vm.intent.onOpenTrash()
+
+        verify { navigator.navigate(TrashRoute("list1")) }
+        verify { analyticsTracker.trackEvent(AnalyticsEvents.CART_TRASH_OPENED, mapOf("shopping_id" to "list1")) }
+    }
+
+    @Test
+    fun `trash menu follows the remote toggle`() {
+        every { featureFlags.isEnabled(FeatureFlagKeys.CART_TRASH_ENABLED, any()) } returns false
+
+        assertFalse(viewModel().uiState.value.isTrashEnabled)
+    }
+
+    @Test
     fun `onUpdateQuantity deletes the product when the new quantity is zero or less`() = runTest {
         val product = Product(id = "p1", name = "Milk", quantity = 1.0, price = 5.0)
-        coEvery { productsUseCase.delete("p1", "list1") } returns Result.success(Unit)
+        coEvery { productsUseCase.remove(product, "list1") } returns Result.success(Unit)
         val vm = viewModel()
 
         vm.intent.onUpdateQuantity(product, 0.0)
 
-        coVerify { productsUseCase.delete("p1", "list1") }
+        coVerify { productsUseCase.remove(product, "list1") }
         coVerify(exactly = 0) { productsUseCase.update(any(), any()) }
     }
 
@@ -225,3 +301,5 @@ class CartViewModelTest {
         assertEquals(mapOf("u1" to noNameProfile), vm.uiState.value.memberProfiles)
     }
 }
+
+private const val EVENT_WAIT_MILLIS = 100L

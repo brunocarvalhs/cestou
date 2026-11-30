@@ -31,7 +31,9 @@ internal data class CartUiState(
     val listBudgetProgress: BudgetProgress? = null,
     /** Meta do mês projetada com esta lista (finalizadas do mês + total da lista); `null` sem meta. */
     val monthProgress: BudgetProgress? = null,
-    val budgetAlert: BudgetAlert? = null
+    val budgetAlert: BudgetAlert? = null,
+    /** Shows the "Trash" menu entry (remote toggle `feat_cart_trash_enabled`). */
+    val isTrashEnabled: Boolean = false
 ) : AgentContext {
     override fun toMetadata(): Map<String, Any?> =
         mapOf(

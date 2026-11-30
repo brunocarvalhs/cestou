@@ -21,10 +21,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxDefaults
+import androidx.compose.material3.SwipeToDismissBoxState
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -63,10 +64,18 @@ internal fun ProductListItem(
     attributionProfile: UserProfile? = null,
     onShowHistory: () -> Unit = {}
 ) {
-    val dismissState = rememberSwipeToDismissBoxState(
-        initialValue = SwipeToDismissBoxValue.Settled,
-        positionalThreshold = SwipeToDismissBoxDefaults.positionalThreshold
-    )
+    /**
+     * Plain `remember`, not `rememberSwipeToDismissBoxState` (saveable): the LazyColumn keeps saved
+     * state per item key, so an undone delete (same product id) would come back already dismissed
+     * and `SwipeToDismissBox` would fire `onDismiss` again, deleting it a second time.
+     */
+    val positionalThreshold = SwipeToDismissBoxDefaults.positionalThreshold
+    val dismissState = remember {
+        SwipeToDismissBoxState(
+            initialValue = SwipeToDismissBoxValue.Settled,
+            positionalThreshold = positionalThreshold
+        )
+    }
 
     SwipeToDismissBox(
         modifier = modifier.fillMaxWidth().testTag("cart_product_item"),

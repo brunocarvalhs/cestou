@@ -28,6 +28,8 @@ dependencies {
     // core/ui/build.gradle.kts (G10-02) - still used here by CameraCaptureView via the
     // transitive `api` exposure from implementation(project(":core:ui")) above.
     implementation(libs.generative.ai)
+    // sdd-062: live retail-barcode reading in the photo flow (core/ui keeps its own QR scanner internal).
+    implementation(libs.google.mlkit.barcode.scanning)
     implementation(libs.mlkit.text.recognition)
 
     implementation(libs.coil.compose)

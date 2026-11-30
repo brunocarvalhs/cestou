@@ -14,13 +14,18 @@ import br.com.brunocarvalhs.howmuch.core.domain.model.Product
 import br.com.brunocarvalhs.howmuch.core.domain.model.Shopping
 import br.com.brunocarvalhs.howmuch.core.domain.services.FeedbackPromptRequester
 import br.com.brunocarvalhs.howmuch.core.navigation.navJson
+import br.com.brunocarvalhs.howmuch.core.remoteconfig.contract.FeatureFlagService
+import br.com.brunocarvalhs.howmuch.core.remoteconfig.model.FeatureFlagKeys
 import br.com.brunocarvalhs.howmuch.feature.products.R
 import br.com.brunocarvalhs.howmuch.feature.products.domain.exception.ImageUnreadableException
+import br.com.brunocarvalhs.howmuch.feature.products.domain.model.ProductLookupResult
 import br.com.brunocarvalhs.howmuch.feature.products.domain.usecase.ProductAnalyzeImageUseCase
+import br.com.brunocarvalhs.howmuch.feature.products.domain.usecase.ProductBarcodeLookupUseCase
 import br.com.brunocarvalhs.howmuch.feature.products.domain.usecase.ProductSaveUseCase
 import br.com.brunocarvalhs.howmuch.feature.products.presentation.helper.ProductAddSession
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
@@ -31,7 +36,9 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -59,6 +66,10 @@ class ProductPhotoViewModelTest {
     )
 
     private val feedbackPromptRequester = mockk<FeedbackPromptRequester>(relaxed = true)
+    private val barcodeLookupUseCase = mockk<ProductBarcodeLookupUseCase>()
+    private val featureFlags = mockk<FeatureFlagService> {
+        every { isEnabled(any(), any()) } returns true
+    }
 
     private fun viewModel(): ProductPhotoViewModel {
         val savedStateHandle = SavedStateHandle(mapOf("shopping" to navJson.encodeToString(shopping)))
@@ -70,8 +81,100 @@ class ProductPhotoViewModelTest {
             analyticsTracker,
             mockk(relaxed = true),
             ProductAddSession(),
-            feedbackPromptRequester
+            feedbackPromptRequester,
+            barcodeLookupUseCase,
+            featureFlags
         )
+    }
+
+    @Test
+    fun `a barcode found in the catalog goes straight to the confirmation list`() = runTest {
+        val found = Product(id = "p1", name = "Coca-Cola", quantity = 1.0, barcode = GTIN)
+        coEvery { barcodeLookupUseCase(GTIN) } returns Result.success(ProductLookupResult.Found(found))
+        val vm = viewModel()
+
+        vm.intent.onBarcodeDetected(GTIN)
+
+        assertEquals(listOf(found), vm.uiState.value.analysisResult)
+        assertFalse(vm.uiState.value.isLookingUpBarcode)
+        assertEquals(0, vm.uiState.value.captureRequest)
+        verify {
+            analyticsTracker.trackEvent(
+                AnalyticsEvents.PRODUCT_BARCODE_SCANNED,
+                mapOf(AnalyticsParams.SHOPPING_ID to "list1", AnalyticsParams.FOUND to true)
+            )
+        }
+        verify {
+            analyticsTracker.trackEvent(
+                AnalyticsEvents.PRODUCT_PHOTO_SCAN_PERFORMED,
+                mapOf(
+                    AnalyticsParams.SHOPPING_ID to "list1",
+                    AnalyticsParams.RESULT_COUNT to 1,
+                    AnalyticsParams.SOURCE to "barcode"
+                )
+            )
+        }
+    }
+
+    @Test
+    fun `a barcode missing from the catalog asks the camera for a photo for the AI`() = runTest {
+        coEvery { barcodeLookupUseCase(GTIN) } returns Result.success(ProductLookupResult.NotFound)
+        val vm = viewModel()
+
+        vm.intent.onBarcodeDetected(GTIN)
+
+        assertEquals(1, vm.uiState.value.captureRequest)
+        assertTrue(vm.uiState.value.analysisResult.isEmpty())
+    }
+
+    @Test
+    fun `a failed lookup also falls back to the photo`() = runTest {
+        coEvery { barcodeLookupUseCase(GTIN) } returns Result.failure(IllegalStateException("offline"))
+        val vm = viewModel()
+
+        vm.intent.onBarcodeDetected(GTIN)
+
+        assertEquals(1, vm.uiState.value.captureRequest)
+        verify {
+            analyticsTracker.trackEvent(
+                AnalyticsEvents.PRODUCT_BARCODE_LOOKUP_FAILED,
+                mapOf(AnalyticsParams.REASON to "IllegalStateException")
+            )
+        }
+    }
+
+    @Test
+    fun `the same barcode in frame is looked up only once until a retake`() = runTest {
+        coEvery { barcodeLookupUseCase(GTIN) } returns Result.success(ProductLookupResult.NotFound)
+        val vm = viewModel()
+
+        vm.intent.onBarcodeDetected(GTIN)
+        vm.intent.onBarcodeDetected(GTIN)
+        vm.intent.onRetake()
+        vm.intent.onBarcodeDetected(GTIN)
+
+        coVerify(exactly = 2) { barcodeLookupUseCase(GTIN) }
+    }
+
+    @Test
+    fun `barcodes are ignored when the toggle is off`() = runTest {
+        every { featureFlags.isEnabled(FeatureFlagKeys.BARCODE_SCAN_ENABLED, any()) } returns false
+        val vm = viewModel()
+
+        vm.intent.onBarcodeDetected(GTIN)
+
+        assertFalse(vm.uiState.value.barcodeEnabled)
+        coVerify(exactly = 0) { barcodeLookupUseCase(any()) }
+    }
+
+    @Test
+    fun `barcodes are ignored while a photo is being analyzed`() = runTest {
+        val vm = viewModel()
+        vm.intent.onImageCaptured(Uri.parse("content://photo"))
+
+        vm.intent.onBarcodeDetected(GTIN)
+
+        coVerify(exactly = 0) { barcodeLookupUseCase(any()) }
     }
 
     @Before
@@ -160,3 +263,5 @@ class ProductPhotoViewModelTest {
         verify { analyticsTracker.trackEvent(AnalyticsEvents.PRODUCT_PHOTO_SCAN_FAILED, any()) }
     }
 }
+
+private const val GTIN = "7894900011517"

@@ -23,20 +23,25 @@ import br.com.brunocarvalhs.howmuch.core.navigation.Navigator
 import br.com.brunocarvalhs.howmuch.core.navigation.mobile.CartFlow
 import br.com.brunocarvalhs.howmuch.core.remoteconfig.contract.FeatureFlagService
 import br.com.brunocarvalhs.howmuch.core.remoteconfig.model.FeatureFlagKeys
+import br.com.brunocarvalhs.howmuch.core.remoteconfig.model.RemoteConfigDefaults
 import br.com.brunocarvalhs.howmuch.core.ui.utils.StableList
 import br.com.brunocarvalhs.howmuch.feature.cart.navigation.ConfirmItemRoute
 import br.com.brunocarvalhs.howmuch.feature.cart.navigation.EditItemRoute
 import br.com.brunocarvalhs.howmuch.feature.cart.navigation.FinishPurchaseRoute
 import br.com.brunocarvalhs.howmuch.feature.cart.navigation.ProductHistoryRoute
 import br.com.brunocarvalhs.howmuch.feature.cart.navigation.ShareOptionsRoute
+import br.com.brunocarvalhs.howmuch.feature.cart.navigation.TrashRoute
 import br.com.brunocarvalhs.howmuch.feature.cart.presentation.helper.BudgetAlertTracker
 import br.com.brunocarvalhs.howmuch.feature.cart.presentation.helper.BudgetInputs
 import br.com.brunocarvalhs.howmuch.feature.cart.presentation.helper.computeCartBudget
 import br.com.brunocarvalhs.howmuch.feature.cart.presentation.intent.CartIntent
+import br.com.brunocarvalhs.howmuch.feature.cart.presentation.state.CartEvent
 import br.com.brunocarvalhs.howmuch.feature.cart.presentation.state.CartUiState
 import br.com.brunocarvalhs.howmuch.feature.products.navigation.ProductPickerRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
@@ -45,6 +50,7 @@ import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -69,10 +75,19 @@ internal class CartViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(
         CartUiState(
-            shopping = shopping
+            shopping = shopping,
+            isTrashEnabled = featureFlags.isEnabled(
+                FeatureFlagKeys.CART_TRASH_ENABLED,
+                RemoteConfigDefaults.CART_TRASH_ENABLED_DEFAULT
+            )
         )
     )
     val uiState = _uiState.asStateFlow()
+
+    private val _events = Channel<CartEvent>(Channel.BUFFERED)
+
+    /** One-shot effects (undo snackbar); collected by the screen while it is started. */
+    val events: Flow<CartEvent> = _events.receiveAsFlow()
     private var _navigator: Navigator? = null
 
     // Tracks which member ids already have a profile resolution in flight/done, so a re-emission
@@ -136,6 +151,20 @@ internal class CartViewModel @Inject constructor(
         onShowProductHistory = { product ->
             analyticsTracker.trackEvent(AnalyticsEvents.CART_PRODUCT_HISTORY_OPENED, shoppingParams())
             _navigator?.navigate(ProductHistoryRoute(product))
+        },
+        onUndoDelete = { product ->
+            viewModelScope.launch {
+                useCase.restore(product, shopping.id).onSuccess {
+                    analyticsTracker.trackEvent(
+                        AnalyticsEvents.CART_PRODUCT_DELETE_UNDONE,
+                        mapOf(AnalyticsParams.SHOPPING_ID to shopping.id, AnalyticsParams.PRODUCT_ID to product.id)
+                    )
+                }
+            }
+        },
+        onOpenTrash = {
+            analyticsTracker.trackEvent(AnalyticsEvents.CART_TRASH_OPENED, shoppingParams())
+            _navigator?.navigate(TrashRoute(shopping.id))
         }
     )
 
@@ -277,13 +306,25 @@ internal class CartViewModel @Inject constructor(
         )
     }
 
+    /**
+     * Removes right away (other members see it at once) and offers an undo that recreates the
+     * same product. Only a successful removal gets the snackbar: there is nothing to undo otherwise.
+     */
     private fun deleteProduct(product: Product) {
         viewModelScope.launch {
-            useCase.delete(product.id, shopping.id)
-            analyticsTracker.trackEvent(
-                AnalyticsEvents.CART_PRODUCT_DELETED,
-                mapOf(AnalyticsParams.SHOPPING_ID to shopping.id, AnalyticsParams.PRODUCT_ID to product.id)
-            )
+            useCase.remove(product, shopping.id).onSuccess {
+                analyticsTracker.trackEvent(
+                    AnalyticsEvents.CART_PRODUCT_DELETED,
+                    mapOf(AnalyticsParams.SHOPPING_ID to shopping.id, AnalyticsParams.PRODUCT_ID to product.id)
+                )
+                if (featureFlags.isEnabled(
+                        FeatureFlagKeys.UNDO_DELETE_ENABLED,
+                        RemoteConfigDefaults.UNDO_DELETE_ENABLED_DEFAULT
+                    )
+                ) {
+                    _events.send(CartEvent.ProductDeleted(product))
+                }
+            }
         }
     }
 
