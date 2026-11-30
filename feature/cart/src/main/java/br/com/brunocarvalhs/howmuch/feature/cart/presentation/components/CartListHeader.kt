@@ -20,9 +20,13 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -99,20 +103,36 @@ private fun CartItemsProgress(purchasedCount: Int, totalCount: Int) {
     }
 }
 
-/** Search for long lists: filters the items by name, ignoring case and accents. */
+/**
+ * Search opened from the magnifier in the cart header: filters the items by name, ignoring case
+ * and accents. Opens focused with the keyboard up; the X clears the text, and with the text already
+ * empty it closes the search.
+ */
 @Composable
-internal fun CartSearchField(query: String, onQueryChange: (String) -> Unit, modifier: Modifier = Modifier) {
+internal fun CartSearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focusRequester.requestFocus() }
     OutlinedTextField(
         value = query,
         onValueChange = onQueryChange,
-        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp).testTag("cart_search"),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .focusRequester(focusRequester)
+            .testTag("cart_search"),
         placeholder = { Text(stringResource(R.string.cart_search_hint)) },
         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
         trailingIcon = {
-            if (query.isNotEmpty()) {
-                IconButton(onClick = { onQueryChange("") }, modifier = Modifier.testTag("cart_search_clear")) {
-                    Icon(Icons.Default.Close, contentDescription = stringResource(R.string.cart_search_clear))
-                }
+            IconButton(
+                onClick = { if (query.isNotEmpty()) onQueryChange("") else onClose() },
+                modifier = Modifier.testTag("cart_search_clear")
+            ) {
+                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.cart_search_clear))
             }
         },
         singleLine = true,

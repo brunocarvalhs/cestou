@@ -1,5 +1,6 @@
 package br.com.brunocarvalhs.howmuch.feature.cart.presentation.screen
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
@@ -18,6 +19,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -87,9 +89,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 
-/** From this many items the list shows a search field. */
-private const val SEARCH_MIN_ITEMS = 8
-
 /** Room under the last card for the AI button, so it never covers an item. */
 private val LIST_BOTTOM_PADDING = 96.dp
 
@@ -140,6 +139,12 @@ internal fun CartScreen(
 
     /** Search only appears for long lists; the query survives rotation. */
     var searchQuery by rememberSaveable { mutableStateOf("") }
+    var isSearchOpen by rememberSaveable { mutableStateOf(false) }
+    val closeSearch = {
+        isSearchOpen = false
+        searchQuery = ""
+    }
+    BackHandler(enabled = isSearchOpen, onBack = closeSearch)
     val visibleProducts = remember(cartSummary.products, searchQuery) {
         cartSummary.products.filter { it.name.matchesSearch(searchQuery) }
     }
@@ -219,6 +224,17 @@ internal fun CartScreen(
                     emoji = uiState.shopping?.emoji,
                     onBack = onBack,
                     actions = {
+                        if (uiState.products.isNotEmpty()) {
+                            IconButton(
+                                onClick = { if (isSearchOpen) closeSearch() else isSearchOpen = true },
+                                modifier = Modifier.testTag("cart_search_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Search,
+                                    contentDescription = stringResource(R.string.cart_search_hint)
+                                )
+                            }
+                        }
                         IconButton(
                             onClick = {
                                 intent.onShareShopping()
@@ -350,11 +366,12 @@ internal fun CartScreen(
                         }
                     }
 
-                    if (uiState.products.size >= SEARCH_MIN_ITEMS) {
+                    if (isSearchOpen) {
                         item(key = "search") {
                             CartSearchField(
                                 query = searchQuery,
                                 onQueryChange = { searchQuery = it },
+                                onClose = closeSearch,
                                 modifier = Modifier.padding(bottom = 8.dp)
                             )
                         }

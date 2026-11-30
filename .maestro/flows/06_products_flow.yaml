@@ -84,6 +84,21 @@ tags:
 - assertVisible:
     id: cart_product_initial
 
+# Lupa do cabeçalho abre a busca; o X com o campo vazio fecha
+- tapOn:
+    id: cart_search_button
+- extendedWaitUntil:
+    visible:
+      id: cart_search
+    timeout: 3000
+- hideKeyboard
+- tapOn:
+    id: cart_search_clear
+- extendedWaitUntil:
+    notVisible:
+      id: cart_search
+    timeout: 3000
+
 # Marca como comprado e desmarca
 - tapOn:
     id: cart_product_checkbox
