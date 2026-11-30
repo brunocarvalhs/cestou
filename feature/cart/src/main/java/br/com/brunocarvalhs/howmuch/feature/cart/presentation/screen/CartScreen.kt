@@ -59,7 +59,6 @@ import br.com.brunocarvalhs.howmuch.core.domain.model.Product
 import br.com.brunocarvalhs.howmuch.core.domain.model.Shopping
 import br.com.brunocarvalhs.howmuch.core.theme.CestouTheme
 import br.com.brunocarvalhs.howmuch.core.theme.PreviewCestouScreens
-import br.com.brunocarvalhs.howmuch.core.ui.components.CestouCategoryHeader
 import br.com.brunocarvalhs.howmuch.core.ui.components.CestouEmptyState
 import br.com.brunocarvalhs.howmuch.core.ui.components.CestouLockedBanner
 import br.com.brunocarvalhs.howmuch.core.ui.dragdrop.DragAndDropContainer
@@ -80,16 +79,14 @@ import br.com.brunocarvalhs.howmuch.feature.cart.presentation.state.CartUiState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
-import kotlin.collections.component1
-import kotlin.collections.component2
 
 private data class CartSummary(
     val totalAmount: Double,
     val cartAmount: Double,
     val purchasedCount: Int,
     val currencyFormatter: CurrencyFormatter,
-    val isCategorized: Boolean,
-    val groupedProducts: Map<String, List<Product>>
+    /** Most recent first, in one flat list (sdd-064 dropped the category grouping). */
+    val products: List<Product>
 )
 
 @OptIn(
@@ -113,25 +110,18 @@ internal fun CartScreen(
     val isKeyboardVisible = WindowInsets.isImeVisible
 
     var isUiVisible by remember { mutableStateOf(false) }
-    var collapsedCategories by remember { mutableStateOf(emptySet<String>()) }
 
     val isExpanded = windowSizeClass?.widthSizeClass == WindowWidthSizeClass.Expanded
 
     val currencyFormatter: CurrencyFormatter = rememberCurrencyFormatter()
 
-    val isCategorized = uiState.shopping?.isCategorized ?: true
-    val cartSummary = remember(uiState.products, currencyFormatter, isCategorized) {
+    val cartSummary = remember(uiState.products, currencyFormatter) {
         CartSummary(
             totalAmount = uiState.products.sumOf { it.total },
             cartAmount = uiState.products.sumOf { if (it.isPurchased) it.total else 0.0 },
             purchasedCount = uiState.products.count { it.isPurchased },
             currencyFormatter = currencyFormatter,
-            isCategorized = isCategorized,
-            groupedProducts = if (isCategorized) {
-                uiState.products.asReversed().groupBy { it.category }
-            } else {
-                mapOf("" to uiState.products.asReversed())
-            }
+            products = uiState.products.asReversed()
         )
     }
 
@@ -331,51 +321,29 @@ internal fun CartScreen(
                         }
                     }
 
-                    cartSummary.groupedProducts.forEach { (category, products) ->
-                        val isCollapsed = cartSummary.isCategorized && category in collapsedCategories
-
-                        if (cartSummary.isCategorized) {
-                            item(key = "header_$category") {
-                                CestouCategoryHeader(
-                                    category = category,
-                                    expanded = !isCollapsed,
-                                    onToggle = {
-                                        collapsedCategories = if (category in collapsedCategories) {
-                                            collapsedCategories - category
-                                        } else {
-                                            collapsedCategories + category
-                                        }
-                                    }
-                                )
-                            }
-                        }
-
-                        if (isCollapsed) return@forEach
-
-                        itemsIndexed(products, key = { _, product -> product.id }) { index, product ->
-                            // Attribution avatar only makes sense once there's more than one member
-                            // to attribute to (spec IAA-01 AC6), and only once the product actually
-                            // has history to show — a legacy product with none renders like a
-                            // single-member list instead of a clickable "no history yet" avatar
-                            // (design.md Error Handling Strategy).
-                            val showAttribution = (uiState.shopping?.users?.size ?: 0) > 1 &&
-                                product.lastActivity != null
-                            ProductListItem(
-                                product = product,
-                                enabled = !isLocked,
-                                onDelete = { intent.onDeleteProduct(product) },
-                                onEdit = { intent.onEditProduct(product) },
-                                onTogglePurchased = { intent.onTogglePurchased(product, it) },
-                                showDivider = index < uiState.products.size - 1,
-                                showAttribution = showAttribution,
-                                attributionProfile = if (showAttribution) {
-                                    uiState.memberProfiles[product.lastActivity?.userId]
-                                } else {
-                                    null
-                                },
-                                onShowHistory = { intent.onShowProductHistory(product) }
-                            )
-                        }
+                    itemsIndexed(cartSummary.products, key = { _, product -> product.id }) { index, product ->
+                        // Attribution avatar only makes sense once there's more than one member
+                        // to attribute to (spec IAA-01 AC6), and only once the product actually
+                        // has history to show — a legacy product with none renders like a
+                        // single-member list instead of a clickable "no history yet" avatar
+                        // (design.md Error Handling Strategy).
+                        val showAttribution = (uiState.shopping?.users?.size ?: 0) > 1 &&
+                            product.lastActivity != null
+                        ProductListItem(
+                            product = product,
+                            enabled = !isLocked,
+                            onDelete = { intent.onDeleteProduct(product) },
+                            onEdit = { intent.onEditProduct(product) },
+                            onTogglePurchased = { intent.onTogglePurchased(product, it) },
+                            showDivider = index < cartSummary.products.size - 1,
+                            showAttribution = showAttribution,
+                            attributionProfile = if (showAttribution) {
+                                uiState.memberProfiles[product.lastActivity?.userId]
+                            } else {
+                                null
+                            },
+                            onShowHistory = { intent.onShowProductHistory(product) }
+                        )
                     }
                 }
 

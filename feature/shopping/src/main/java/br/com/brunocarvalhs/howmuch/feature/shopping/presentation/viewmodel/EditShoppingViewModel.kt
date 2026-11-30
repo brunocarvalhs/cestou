@@ -69,7 +69,6 @@ internal class EditShoppingViewModel @Inject constructor(
             val fields = mapOf(
                 "title" to shopping.title,
                 "description" to shopping.description,
-                "isCategorized" to shopping.isCategorized,
                 "price" to shopping.price,
                 "budget" to (shopping.budget ?: NetworkService.FieldOp.Delete)
             )

@@ -20,7 +20,8 @@ internal object OpenFoodFactsParser {
     const val ENDPOINT = "https://world.openfoodfacts.org/api/v2/product"
 
     /** Only the fields we map, to keep the payload small. */
-    const val FIELDS = "code,product_name,product_name_pt,brands,categories_tags,categories"
+    const val FIELDS =
+        "code,product_name,product_name_pt,brands,categories_tags,categories,image_front_small_url,image_small_url"
 
     fun parse(gtin: String, response: JsonObject?, idFactory: () -> String = { UUID.randomUUID().toString() }):
         ProductLookupResult {
@@ -39,7 +40,8 @@ internal object OpenFoodFactsParser {
                 quantity = 1.0,
                 price = null,
                 category = ProductCategory.fromString(categoryHint(product)).name,
-                barcode = gtin
+                barcode = gtin,
+                imageUrl = imageUrl(product)
             )
         )
     }
@@ -51,6 +53,12 @@ internal object OpenFoodFactsParser {
             ?.substringAfter(':')
         return tag ?: product.string("categories")?.split(",")?.firstOrNull()?.trim()
     }
+
+    /** Small front photo first; only https, so the list never loads a cleartext image. */
+    private fun imageUrl(product: JsonObject): String? =
+        sequenceOf("image_front_small_url", "image_small_url")
+            .mapNotNull { product.string(it) }
+            .firstOrNull { it.startsWith("https://") }
 
     private fun JsonObject.string(key: String): String? =
         (this[key] as? JsonPrimitive)?.contentOrNull?.trim()?.takeIf { it.isNotBlank() }

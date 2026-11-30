@@ -30,8 +30,6 @@
     <string name="shopping_management_label_total_paid">Total Amount Paid</string>
     <string name="shopping_management_label_budget">Budget (Optional)</string>
     <string name="shopping_management_budget_hint">Set a spending limit for this list.</string>
-    <string name="shopping_management_label_categorize">Categorize Products</string>
-    <string name="shopping_management_categorize_hint">Group items by category automatically</string>
     <string name="shopping_management_label_members">Members</string>
     <string name="shopping_management_button_generate_token">Generate Invitation Token</string>
     <string name="shopping_management_token_title">Invitation Token</string>

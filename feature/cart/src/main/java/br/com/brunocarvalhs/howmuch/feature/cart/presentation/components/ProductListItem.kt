@@ -91,7 +91,8 @@ internal fun ProductListItem(
     ) {
         Column(
             modifier = Modifier
-                .background(MaterialTheme.colorScheme.surface)
+                /** Container tone, not plain surface, so the rows read apart from the list header (sdd-064). */
+                .background(MaterialTheme.colorScheme.surfaceContainer)
                 .fillMaxWidth()
                 .combinedClickable(
                     enabled = enabled,
@@ -112,6 +113,14 @@ internal fun ProductListItem(
                     onCheckedChange = {
                         onTogglePurchased(!product.isPurchased)
                     }
+                )
+
+                Spacer(modifier = Modifier.width(8.dp))
+
+                ProductThumbnail(
+                    name = product.name,
+                    imageUrl = product.imageUrl,
+                    dimmed = product.isPurchased
                 )
 
                 Spacer(modifier = Modifier.width(12.dp))

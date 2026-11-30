@@ -47,7 +47,7 @@ class ShoppingComponentsTest {
     @Test
     fun `create form renders`() {
         composeTestRule.setContent {
-            CestouTheme { CreateShoppingContent(onConfirm = { _, _, _ -> }, onCancel = {}) }
+            CestouTheme { CreateShoppingContent(onConfirm = { _, _, _, _ -> }, onCancel = {}) }
         }
         composeTestRule.onRoot().assertExists()
     }

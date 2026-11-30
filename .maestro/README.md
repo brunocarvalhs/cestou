@@ -36,8 +36,8 @@ maestro test -e EMAIL=you@example.com -e PASSWORD=... .maestro/flows/05_lists_fl
 | `02_home_flow` | Home elements, list filters, search and clear, join-a-list dialog (invalid code), bottom navigation |
 | `03_notifications_flow` | Bell, filters, mark all as read |
 | `04_history_insights_flow` | History tab and spending analysis (when there are finished purchases) |
-| `05_lists_flow` | Create sheet (cancel and create), list detail actions, context menu, edit (budget, categorize), duplicate, delete |
-| `06_products_flow` | Product form, category picker, camera step, mark purchased, edit, clear-purchased menu, swipe to delete |
+| `05_lists_flow` | Create sheet (cancel and create), list detail actions, context menu, edit (budget), duplicate, delete |
+| `06_products_flow` | Product form (no category field), camera step, mark purchased, edit, clear-purchased menu, swipe to delete |
 | `07_finish_purchase_flow` | Finish sheet (establishment), locked list, reopen from Home |
 | `08_ai_chat_flow` | Open the chat from Home, send a message, history, AI settings, close by button and by back |
 | `09_settings_flow` | Theme, language and currency, AI, shopping, notifications, data (cancel only), about |

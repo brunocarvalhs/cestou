@@ -7,6 +7,7 @@ class ProductModelTest {
 
     companion object {
         private const val TIMESTAMP = 100L
+        private const val IMAGE_URL = "https://images.openfoodfacts.org/x.jpg"
     }
 
     @Test
@@ -19,6 +20,7 @@ class ProductModelTest {
             isPurchased = true,
             category = "Mercearia",
             barcode = "789",
+            imageUrl = IMAGE_URL,
             unit = "kg"
         )
 
@@ -31,9 +33,18 @@ class ProductModelTest {
         assertEquals(true, map["isPurchased"])
         assertEquals("Mercearia", map["category"])
         assertEquals("789", map["barcode"])
+        assertEquals(IMAGE_URL, map["imageUrl"])
         assertEquals("kg", map["unit"])
         assertEquals(EXPECTED_TOTAL, map["total"])
         assertEquals(emptyList<Map<String, Any?>>(), map["history"])
+    }
+
+    @Test
+    fun `fromMap reads the image and leaves it null for products saved before it existed`() {
+        val base = mapOf<String, Any?>("id" to "1", "name" to "Arroz")
+
+        assertEquals(IMAGE_URL, ProductModel.fromMap(base + ("imageUrl" to IMAGE_URL)).imageUrl)
+        assertEquals(null, ProductModel.fromMap(base).imageUrl)
     }
 
     @Test

@@ -1,5 +1,5 @@
 appId: br.com.brunocarvalhs.howmuch
-name: Products - add, category, camera step, purchase, edit, delete with undo and trash
+name: Products - add, camera step, purchase, edit, delete with undo and trash
 tags:
   - products
 ---
@@ -12,7 +12,7 @@ tags:
     env:
       LIST_NAME: ${output.listName}
 
-# Formulário de produto: campos, seletor de categoria e botão de câmera
+# Formulário de produto: campos e botão de câmera
 - tapOn:
     id: cart_add_product_button
 - assertVisible:
@@ -25,12 +25,9 @@ tags:
     id: product_form_save
 - assertVisible:
     id: product_form_camera_button
-- tapOn:
+# A categoria não aparece mais no formulário: é sugerida pelo nome (sdd-064)
+- assertNotVisible:
     id: product_form_category_picker
-- assertVisible:
-    id: category_option_HORTIFRUTI
-- tapOn:
-    id: category_option_HORTIFRUTI
 
 # Passo da câmera abre e volta sem tirar foto
 - tapOn:
@@ -62,6 +59,9 @@ tags:
       - back
 - assertVisible:
     id: cart_product_item
+# Produto manual não tem foto do catálogo: a linha mostra a inicial do nome (sdd-064)
+- assertVisible:
+    id: cart_product_initial
 
 # Marca como comprado e desmarca
 - tapOn:
@@ -139,17 +139,16 @@ tags:
 # Limpeza: exclui a lista, desfaz pelo snackbar e exclui de vez
 - tapOn:
     id: cart_back_button
-- runFlow:
-    file: ../subflows/delete_list.yaml
-    env:
-      LIST_NAME: ${output.listName}
-- extendedWaitUntil:
-    visible:
-      id: shopping_snackbar_undo_button
-    timeout: 4000
+# Exclusão inline, sem o waitForAnimationToEnd do delete_list: o snackbar dura 4s e a espera
+# somada à busca do botão em aparelho físico estourava a janela do Desfazer.
+- longPressOn: ${output.listName}
+- tapOn:
+    id: home_menu_delete
 - tapOn:
     id: shopping_snackbar_undo_button
-- assertVisible: ${output.listName}
+- extendedWaitUntil:
+    visible: ${output.listName}
+    timeout: 5000
 - runFlow:
     file: ../subflows/delete_list.yaml
     env:

@@ -17,6 +17,8 @@ tags:
 - assertVisible:
     id: create_list_description_field
 - assertVisible:
+    id: create_list_budget_field
+- assertVisible:
     id: create_list_confirm
 - tapOn:
     id: create_list_cancel
@@ -55,7 +57,7 @@ tags:
 - assertVisible:
     id: home_menu_delete
 
-# Editar: orçamento e categorização
+# Editar: orçamento
 - tapOn:
     id: home_menu_edit
 - assertVisible:
@@ -66,8 +68,6 @@ tags:
     id: edit_list_budget_field
 - inputText: "5000"
 - hideKeyboard
-- tapOn:
-    id: edit_list_categorize_switch
 - assertVisible:
     id: edit_list_save
 - tapOn:
@@ -104,4 +104,10 @@ tags:
                 id: home_menu_delete
             - waitForAnimationToEnd:
                 timeout: 3000
+            # O snackbar do Desfazer (sdd-062) traz o nome da lista; espera ele sumir (exclusão
+            # gravada) para a próxima passada não mirar nele.
+            - extendedWaitUntil:
+                notVisible:
+                  id: shopping_snackbar_undo_button
+                timeout: 8000
 - assertNotVisible: ${output.listName}.*

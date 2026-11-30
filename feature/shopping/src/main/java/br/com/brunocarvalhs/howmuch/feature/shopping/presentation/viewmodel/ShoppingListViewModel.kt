@@ -183,15 +183,21 @@ internal class ShoppingListViewModel @Inject constructor(
         },
         onMove = { from, to -> moveShopping(from, to) },
         onShowCreateSheet = { visible -> _uiState.update { it.copy(isCreateSheetVisible = visible) } },
-        onCreateConfirmed = { title, description, emoji ->
+        onCreateConfirmed = { title, description, emoji, budget ->
             _uiState.update { it.copy(isCreateSheetVisible = false) }
             viewModelScope.launch {
-                shoppingCreateUseCase.invoke(title = title, description = description, emoji = emoji)
+                shoppingCreateUseCase.invoke(title = title, description = description, emoji = emoji, budget = budget)
                     .onSuccess {
                         analyticsTracker.trackEvent(
                             AnalyticsEvents.SHOPPING_LIST_CREATED,
                             mapOf(AnalyticsParams.SHOPPING_ID to it.id)
                         )
+                        if (it.budget != null) {
+                            analyticsTracker.trackEvent(
+                                AnalyticsEvents.SHOPPING_BUDGET_SET,
+                                mapOf(AnalyticsParams.SHOPPING_ID to it.id, AnalyticsParams.HAS_BUDGET to true)
+                            )
+                        }
                         firstTimeEventTracker.trackOnce(AnalyticsEvents.FIRST_LIST_CREATED)
                         navigateToProducts(it)
                     }
