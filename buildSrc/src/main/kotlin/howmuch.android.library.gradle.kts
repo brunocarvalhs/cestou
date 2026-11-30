@@ -9,7 +9,11 @@ plugins {
 val libs = extensions.getByType<VersionCatalogsExtension>().named("libs")
 
 extensions.configure<LibraryExtension> {
-    compileSdk = libs.findVersion("compileSdk").get().requiredVersion.toInt()
+    compileSdk {
+        version = release(libs.findVersion("compileSdk").get().requiredVersion.toInt()) {
+            minorApiLevel = libs.findVersion("compileSdkMinor").get().requiredVersion.toInt()
+        }
+    }
 
     defaultConfig {
         minSdk = libs.findVersion("minSdk").get().requiredVersion.toInt()
