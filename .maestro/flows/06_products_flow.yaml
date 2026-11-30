@@ -111,6 +111,21 @@ tags:
 - waitForAnimationToEnd:
     timeout: 3000
 
+# Deslizar para a direita também abre a edição, e o item continua na lista
+- swipe:
+    from:
+      id: cart_product_item
+    direction: RIGHT
+- extendedWaitUntil:
+    visible:
+      id: edit_item_name_field
+    timeout: 5000
+- back
+- extendedWaitUntil:
+    visible:
+      id: cart_product_item
+    timeout: 5000
+
 # Menu da lista: limpar comprados
 - tapOn:
     id: cart_more_button

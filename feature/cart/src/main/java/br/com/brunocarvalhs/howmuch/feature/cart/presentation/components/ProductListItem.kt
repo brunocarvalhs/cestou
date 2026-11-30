@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -28,6 +29,7 @@ import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,6 +52,7 @@ import br.com.brunocarvalhs.howmuch.core.ui.components.UserAvatar
 import br.com.brunocarvalhs.howmuch.core.ui.extensions.formatQuantity
 import br.com.brunocarvalhs.howmuch.core.ui.extensions.rememberCurrencyFormatter
 import br.com.brunocarvalhs.howmuch.feature.cart.R
+import kotlinx.coroutines.launch
 import br.com.brunocarvalhs.howmuch.core.ui.R as CoreUiR
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -79,7 +82,12 @@ internal fun ProductListItem(
         )
     }
 
-    /** Each item is its own rounded card on the screen background; the swipe reveal is clipped to it. */
+    val scope = rememberCoroutineScope()
+
+    /**
+     * Each item is its own rounded card; the swipe reveal is clipped to it. Swiping left deletes
+     * (with the undo snackbar); swiping right opens the edit sheet and puts the card back in place.
+     */
     SwipeToDismissBox(
         modifier = modifier
             .fillMaxWidth()
@@ -90,11 +98,16 @@ internal fun ProductListItem(
         enableDismissFromStartToEnd = enabled,
         enableDismissFromEndToStart = enabled,
         onDismiss = { swipe ->
-            if (enabled && swipe != SwipeToDismissBoxValue.Settled) {
-                onDelete()
+            when {
+                !enabled -> Unit
+                swipe == SwipeToDismissBoxValue.EndToStart -> onDelete()
+                swipe == SwipeToDismissBoxValue.StartToEnd -> {
+                    onEdit()
+                    scope.launch { dismissState.reset() }
+                }
             }
         },
-        backgroundContent = { DeleteSwipeBackground(direction = dismissState.dismissDirection) }
+        backgroundContent = { SwipeActionBackground(direction = dismissState.dismissDirection) }
     ) {
         Surface(
             shape = CARD_SHAPE,
@@ -218,24 +231,24 @@ private fun currencyFormatter() = rememberCurrencyFormatter()
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DeleteSwipeBackground(direction: SwipeToDismissBoxValue) {
-    val alignment = when (direction) {
-        SwipeToDismissBoxValue.StartToEnd -> Alignment.CenterStart
-        SwipeToDismissBoxValue.EndToStart -> Alignment.CenterEnd
-        SwipeToDismissBoxValue.Settled -> Alignment.Center
-    }
-
+private fun SwipeActionBackground(direction: SwipeToDismissBoxValue) {
+    if (direction == SwipeToDismissBoxValue.Settled) return
+    val isEdit = direction == SwipeToDismissBoxValue.StartToEnd
+    val colors = MaterialTheme.colorScheme
+    val container = if (isEdit) colors.primaryContainer else colors.errorContainer
+    val content = if (isEdit) colors.onPrimaryContainer else colors.onErrorContainer
+    val description = if (isEdit) R.string.cart_item_edit_description else R.string.cart_item_delete_description
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.errorContainer)
+            .background(container)
             .padding(horizontal = 24.dp),
-        contentAlignment = alignment
+        contentAlignment = if (isEdit) Alignment.CenterStart else Alignment.CenterEnd
     ) {
         Icon(
-            imageVector = Icons.Default.Delete,
-            contentDescription = stringResource(R.string.cart_item_delete_description),
-            tint = MaterialTheme.colorScheme.onErrorContainer
+            imageVector = if (isEdit) Icons.Default.Edit else Icons.Default.Delete,
+            contentDescription = stringResource(description),
+            tint = content
         )
     }
 }

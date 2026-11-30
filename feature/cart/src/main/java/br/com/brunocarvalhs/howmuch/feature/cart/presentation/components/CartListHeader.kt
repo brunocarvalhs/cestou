@@ -2,7 +2,6 @@ package br.com.brunocarvalhs.howmuch.feature.cart.presentation.components
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -12,16 +11,18 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -31,44 +32,68 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import br.com.brunocarvalhs.howmuch.core.domain.budget.BudgetProgress
 import br.com.brunocarvalhs.howmuch.feature.cart.R
 
 /**
- * Shopping progress on top of the cart list: "3 of 10 items", a bar, and how much is already in
- * the cart. The bar animates as items are checked.
+ * Summary card on top of the cart list: "3 of 10 items" and the items bar (the amount is on the
+ * Finish button already), then the list budget and the monthly goal (when set) under a divider, all in one card with
+ * the same look as the item cards, instead of loose bars under the header.
  */
 @Composable
-internal fun CartProgressHeader(
+internal fun CartSummaryCard(
     purchasedCount: Int,
     totalCount: Int,
-    cartAmount: String,
+    listProgress: BudgetProgress?,
+    monthProgress: BudgetProgress?,
     modifier: Modifier = Modifier,
 ) {
+    val hasBudget = listProgress?.ratio != null || monthProgress?.ratio != null
+    Surface(
+        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp).testTag("cart_summary"),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 2.dp
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            if (totalCount > 0) {
+                CartItemsProgress(purchasedCount = purchasedCount, totalCount = totalCount)
+            }
+            if (hasBudget) {
+                if (totalCount > 0) {
+                    HorizontalDivider(
+                        modifier = Modifier.padding(vertical = 12.dp),
+                        thickness = 0.5.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant
+                    )
+                }
+                CartBudgetLines(listProgress = listProgress, monthProgress = monthProgress)
+            }
+        }
+    }
+}
+
+@Composable
+private fun CartItemsProgress(purchasedCount: Int, totalCount: Int) {
     val fraction = if (totalCount == 0) 0f else purchasedCount.toFloat() / totalCount
     val progress by animateFloatAsState(targetValue = fraction, label = "cartProgress")
     val itemsLabel = pluralStringResource(R.plurals.cart_progress_items, totalCount, purchasedCount, totalCount)
-    Column(modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp).testTag("cart_progress")) {
-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = itemsLabel,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.weight(1f)
-            )
-            Text(
-                text = stringResource(R.string.cart_progress_in_cart, cartAmount),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        Spacer(modifier = Modifier.height(8.dp))
+    Column(modifier = Modifier.testTag("cart_progress")) {
+        Text(
+            text = itemsLabel,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold
+        )
+        Spacer(modifier = Modifier.height(10.dp))
         LinearProgressIndicator(
             progress = { progress },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(8.dp)
+                .clip(RoundedCornerShape(4.dp))
                 .semantics { stateDescription = itemsLabel },
             trackColor = MaterialTheme.colorScheme.surfaceVariant,
+            gapSize = 0.dp,
             drawStopIndicator = {}
         )
     }
@@ -98,6 +123,11 @@ internal fun CartSearchField(query: String, onQueryChange: (String) -> Unit, mod
 
 @Preview(showBackground = true)
 @Composable
-private fun CartProgressHeaderPreview() {
-    CartProgressHeader(purchasedCount = 3, totalCount = 10, cartAmount = "R$ 45,90")
+private fun CartSummaryCardPreview() {
+    CartSummaryCard(
+        purchasedCount = 3,
+        totalCount = 10,
+        listProgress = BudgetProgress(limit = 200.0, spent = 45.9),
+        monthProgress = null
+    )
 }

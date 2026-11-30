@@ -74,10 +74,9 @@ import br.com.brunocarvalhs.howmuch.core.ui.utils.StableList
 import br.com.brunocarvalhs.howmuch.core.ui.utils.exposeTestTags
 import br.com.brunocarvalhs.howmuch.feature.cart.R
 import br.com.brunocarvalhs.howmuch.feature.cart.presentation.components.CartBottomBar
-import br.com.brunocarvalhs.howmuch.feature.cart.presentation.components.CartBudgetLines
 import br.com.brunocarvalhs.howmuch.feature.cart.presentation.components.CartDetailHeader
-import br.com.brunocarvalhs.howmuch.feature.cart.presentation.components.CartProgressHeader
 import br.com.brunocarvalhs.howmuch.feature.cart.presentation.components.CartSearchField
+import br.com.brunocarvalhs.howmuch.feature.cart.presentation.components.CartSummaryCard
 import br.com.brunocarvalhs.howmuch.feature.cart.presentation.components.ProductListItem
 import br.com.brunocarvalhs.howmuch.feature.cart.presentation.components.budgetAlertText
 import br.com.brunocarvalhs.howmuch.feature.cart.presentation.intent.CartIntent
@@ -219,12 +218,6 @@ internal fun CartScreen(
                     description = uiState.shopping?.description.orEmpty(),
                     emoji = uiState.shopping?.emoji,
                     onBack = onBack,
-                    footer = {
-                        CartBudgetLines(
-                            listProgress = uiState.listBudgetProgress,
-                            monthProgress = uiState.monthProgress
-                        )
-                    },
                     actions = {
                         IconButton(
                             onClick = {
@@ -339,18 +332,21 @@ internal fun CartScreen(
                         }
                     }
 
+                    val hasBudget = uiState.listBudgetProgress?.ratio != null || uiState.monthProgress?.ratio != null
+                    if (uiState.products.isNotEmpty() || hasBudget) {
+                        item(key = "summary") {
+                            CartSummaryCard(
+                                purchasedCount = cartSummary.purchasedCount,
+                                totalCount = uiState.products.size,
+                                listProgress = uiState.listBudgetProgress,
+                                monthProgress = uiState.monthProgress,
+                                modifier = Modifier.padding(bottom = 8.dp)
+                            )
+                        }
+                    }
                     if (uiState.products.isEmpty()) {
                         item {
                             CestouEmptyState()
-                        }
-                    } else {
-                        item(key = "progress") {
-                            CartProgressHeader(
-                                purchasedCount = cartSummary.purchasedCount,
-                                totalCount = uiState.products.size,
-                                cartAmount = currencyFormatter.format(cartSummary.cartAmount),
-                                modifier = Modifier.padding(bottom = 8.dp)
-                            )
                         }
                     }
 

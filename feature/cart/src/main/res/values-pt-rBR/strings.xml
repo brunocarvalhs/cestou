@@ -53,10 +53,10 @@
     <string name="cart_search_hint">Buscar na lista</string>
     <string name="cart_search_empty">Nenhum item com “%1$s”</string>
     <string name="cart_search_clear">Limpar busca</string>
-    <string name="cart_progress_in_cart">%1$s no carrinho</string>
     <string name="cart_item_quantity_unit_price">%1$s × %2$s</string>
     <plurals name="cart_progress_items">
         <item quantity="one">%1$d de %2$d item</item>
         <item quantity="other">%1$d de %2$d itens</item>
     </plurals>
+    <string name="cart_item_edit_description">Editar item</string>
 </resources>
