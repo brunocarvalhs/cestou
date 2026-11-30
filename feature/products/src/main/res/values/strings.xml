@@ -7,7 +7,12 @@
     <!-- Feature: Product -->
     <string name="product_ai_identifying">AI is identifying items&#8230;</string>
     <string name="product_photo_instruction">Frame the product\'s price tag inside the box</string>
-    <string name="product_photo_instruction_barcode">Point at the barcode, or take a photo of the product</string>
+    <string name="product_photo_instruction_barcode">Point at the product\'s barcode</string>
+    <string name="product_camera_mode_barcode">Barcode</string>
+    <string name="product_camera_mode_photo">AI photo</string>
+    <string name="product_barcode_hint_not_found">We couldn\'t find this product</string>
+    <string name="product_barcode_hint_nothing_read">Not reading? Use the AI photo</string>
+    <string name="product_barcode_use_ai">Use AI</string>
     <string name="product_header_add_to">Add to %s</string>
 
     <string name="product_error_load_image">Error loading image</string>

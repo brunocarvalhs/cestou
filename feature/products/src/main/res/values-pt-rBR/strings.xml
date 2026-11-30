@@ -7,7 +7,12 @@
     <!-- Feature: Product -->
     <string name="product_ai_identifying">A IA está identificando os itens&#8230;</string>
     <string name="product_photo_instruction">Enquadre a etiqueta de preço do produto dentro do quadro</string>
-    <string name="product_photo_instruction_barcode">Aponte para o código de barras ou tire uma foto do produto</string>
+    <string name="product_photo_instruction_barcode">Aponte para o código de barras do produto</string>
+    <string name="product_camera_mode_barcode">Código de barras</string>
+    <string name="product_camera_mode_photo">Foto IA</string>
+    <string name="product_barcode_hint_not_found">Não achamos esse produto</string>
+    <string name="product_barcode_hint_nothing_read">Não está lendo? Use a Foto IA</string>
+    <string name="product_barcode_use_ai">Usar IA</string>
     <string name="product_header_add_to">Adicionar a %s</string>
 
     <string name="product_error_load_image">Erro ao carregar a imagem</string>

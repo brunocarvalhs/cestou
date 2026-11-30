@@ -1,15 +1,24 @@
 package br.com.brunocarvalhs.howmuch.feature.products.di
 
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.preferencesDataStoreFile
+import br.com.brunocarvalhs.howmuch.core.data.service.DataStoreStorageService
 import br.com.brunocarvalhs.howmuch.core.domain.repository.ProductReader
 import br.com.brunocarvalhs.howmuch.core.domain.services.ShareShoppingUseCase
+import br.com.brunocarvalhs.howmuch.core.domain.services.StorageService
 import br.com.brunocarvalhs.howmuch.core.domain.usecase.ProductsUseCase
 import br.com.brunocarvalhs.howmuch.core.domain.usecase.ShoppingClearPurchasedUseCase
+import br.com.brunocarvalhs.howmuch.feature.products.data.repository.CameraModeRepositoryImpl
 import br.com.brunocarvalhs.howmuch.feature.products.data.repository.CommonProductRepositoryImpl
 import br.com.brunocarvalhs.howmuch.feature.products.data.repository.OpenFoodFactsCatalogRepository
 import br.com.brunocarvalhs.howmuch.feature.products.data.repository.ProductRepositoryImpl
 import br.com.brunocarvalhs.howmuch.feature.products.data.repository.ProductTrashRepositoryImpl
 import br.com.brunocarvalhs.howmuch.feature.products.data.repository.RecipeRepositoryImpl
 import br.com.brunocarvalhs.howmuch.feature.products.data.services.ShareShoppingUseCaseImpl
+import br.com.brunocarvalhs.howmuch.feature.products.domain.repository.CameraModeRepository
 import br.com.brunocarvalhs.howmuch.feature.products.domain.repository.CommonProductRepository
 import br.com.brunocarvalhs.howmuch.feature.products.domain.repository.ProductCatalogRepository
 import br.com.brunocarvalhs.howmuch.feature.products.domain.repository.ProductRepository
@@ -19,9 +28,17 @@ import br.com.brunocarvalhs.howmuch.feature.products.domain.usecase.ProductsUseC
 import br.com.brunocarvalhs.howmuch.feature.products.domain.usecase.ShoppingClearPurchasedUseCaseImpl
 import dagger.Binds
 import dagger.Module
+import dagger.Provides
 import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import javax.inject.Qualifier
 import javax.inject.Singleton
+
+/** The product camera's own Preferences DataStore (sdd-063: last camera mode). */
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class CameraModeDataStore
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -62,4 +79,25 @@ abstract class ProductDataModule {
 
     @Binds
     abstract fun bindShareShoppingUseCase(impl: ShareShoppingUseCaseImpl): ShareShoppingUseCase
+
+    @Binds
+    @Singleton
+    internal abstract fun bindCameraModeRepository(impl: CameraModeRepositoryImpl): CameraModeRepository
+
+    companion object {
+        @Provides
+        @Singleton
+        @CameraModeDataStore
+        fun provideCameraModeDataStore(@ApplicationContext context: Context): DataStore<Preferences> =
+            PreferenceDataStoreFactory.create(
+                produceFile = { context.preferencesDataStoreFile("product_camera_prefs") }
+            )
+
+        @Provides
+        @Singleton
+        @CameraModeDataStore
+        fun provideCameraModeStorageService(
+            @CameraModeDataStore dataStore: DataStore<Preferences>
+        ): StorageService = DataStoreStorageService(dataStore)
+    }
 }

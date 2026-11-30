@@ -61,15 +61,10 @@ internal class ProductFormViewModel @Inject constructor(
     val intent = ProductFormIntent(
         onNameChange = { name ->
             _uiState.update { state ->
-                // Keep suggesting live while typing, but stop overriding once the user has
-                // picked a category themselves via the picker dialog.
-                val category = if (state.isCategoryManuallySet) {
-                    state.category
-                } else {
-                    ProductCategory.suggestFromProductName(name)
-                        ?.let { context.getString(it.displayNameRes) }
-                        ?: state.category
-                }
+                /** The form has no category field (sdd-064): it is always suggested from the name. */
+                val category = ProductCategory.suggestFromProductName(name)
+                    ?.let { context.getString(it.displayNameRes) }
+                    ?: state.category
                 state.copy(name = name, category = category)
             }
         },
@@ -78,9 +73,6 @@ internal class ProductFormViewModel @Inject constructor(
         },
         onPriceChange = { price ->
             if (price.all(Char::isDigit)) _uiState.update { it.copy(price = price.take(MAX_PRICE_LENGTH)) }
-        },
-        onCategorySelected = { category ->
-            _uiState.update { it.copy(category = category, isCategoryManuallySet = true) }
         },
         onSave = { save() },
         onSaveErrorShown = { _uiState.update { it.copy(saveError = null) } },

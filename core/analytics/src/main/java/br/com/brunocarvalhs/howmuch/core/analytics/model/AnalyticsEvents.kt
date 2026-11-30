@@ -36,6 +36,12 @@ object AnalyticsEvents {
     const val PRODUCT_BARCODE_SCANNED = "product_barcode_scanned"
     const val PRODUCT_BARCODE_LOOKUP_FAILED = "product_barcode_lookup_failed"
 
+    /** Product camera switched between barcode and AI photo (sdd-063); params `mode` and `source`. */
+    const val PRODUCT_CAMERA_MODE_CHANGED = "product_camera_mode_changed"
+
+    /** "Not found" or "nothing read" hint shown on the barcode camera; param `reason`. */
+    const val PRODUCT_BARCODE_HINT_SHOWN = "product_barcode_hint_shown"
+
     // Mantém o nome histórico (sem prefixo "ai_message_") para não quebrar as Explorations do GA.
     const val AI_CHAT_MESSAGE_SENT = "ai_chat_message_sent"
 
@@ -228,6 +234,9 @@ object AnalyticsParams {
 
     /** Whether a barcode lookup found the product in the catalog. */
     const val FOUND = "found"
+
+    /** Product camera mode: `barcode` or `photo`. */
+    const val MODE = "mode"
     const val SECTION_ID = "section_id"
     const val EXPANDED = "expanded"
 

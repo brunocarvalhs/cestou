@@ -34,6 +34,25 @@ tags:
     id: product_form_camera_button
 - waitForAnimationToEnd:
     timeout: 4000
+# Seletor de modo (sdd-063): Foto IA mostra o disparo; Código de barras esconde
+- extendedWaitUntil:
+    visible:
+      id: camera_mode_selector
+    timeout: 5000
+- tapOn:
+    id: camera_mode_photo
+- extendedWaitUntil:
+    visible:
+      id: capture_shutter_button
+    timeout: 3000
+- tapOn:
+    id: camera_mode_barcode
+- extendedWaitUntil:
+    notVisible:
+      id: capture_shutter_button
+    timeout: 3000
+- assertVisible:
+    id: photo_barcode_overlay
 - tapOn:
     id: product_header_back
 - assertVisible:
