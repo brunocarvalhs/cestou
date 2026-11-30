@@ -13,7 +13,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
@@ -50,12 +49,14 @@ fun ProductThumbnail(
     var failed by remember(imageUrl) { mutableStateOf(false) }
     val showPhoto = !imageUrl.isNullOrBlank() && !failed
 
+    /** Dimming through the colours, not a graphics layer, so the tile always draws its background. */
+    val contentAlpha = if (dimmed) DIMMED_ALPHA else 1f
+
     Box(
         modifier = modifier
             .size(size)
             .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .alpha(if (dimmed) DIMMED_ALPHA else 1f),
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = contentAlpha)),
         contentAlignment = Alignment.Center
     ) {
         if (showPhoto) {
@@ -68,6 +69,7 @@ fun ProductThumbnail(
                 model = request,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
+                alpha = contentAlpha,
                 onError = { failed = true },
                 modifier = Modifier
                     .size(size)
@@ -78,7 +80,7 @@ fun ProductThumbnail(
                 text = name.trim().firstOrNull()?.uppercase().orEmpty(),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = contentAlpha),
                 modifier = Modifier.testTag("${testTagPrefix}_initial")
             )
         }

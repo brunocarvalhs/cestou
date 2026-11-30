@@ -99,7 +99,7 @@ private data class CartSummary(
     val cartAmount: Double,
     val purchasedCount: Int,
     val currencyFormatter: CurrencyFormatter,
-    /** Most recent first, in one flat list (sdd-064 dropped the category grouping). */
+    /** Already ordered by SortProductsUseCase (stable: checking an item never moves it). */
     val products: List<Product>
 )
 
@@ -135,7 +135,7 @@ internal fun CartScreen(
             cartAmount = uiState.products.sumOf { if (it.isPurchased) it.total else 0.0 },
             purchasedCount = uiState.products.count { it.isPurchased },
             currencyFormatter = currencyFormatter,
-            products = uiState.products.asReversed()
+            products = uiState.products
         )
     }
 
