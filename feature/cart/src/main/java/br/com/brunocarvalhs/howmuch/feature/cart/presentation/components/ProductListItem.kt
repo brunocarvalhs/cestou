@@ -169,7 +169,7 @@ internal fun ProductListItem(
     }
 }
 
-/** Name in up to two lines, then quantity and the unit price when there is one. */
+/** Name in one line (ellipsis past it, so every card keeps the same height), then quantity and unit price. */
 @Composable
 private fun ProductTexts(product: Product, modifier: Modifier = Modifier) {
     val formatter = currencyFormatter()
@@ -188,7 +188,7 @@ private fun ProductTexts(product: Product, modifier: Modifier = Modifier) {
             text = product.name,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
-            maxLines = 2,
+            maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textDecoration = if (product.isPurchased) TextDecoration.LineThrough else TextDecoration.None,
             color = if (product.isPurchased) {
