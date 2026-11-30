@@ -18,6 +18,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -49,6 +50,11 @@ internal fun CartDetailHeader(
     Column(modifier = modifier) {
         LargeTopAppBar(
             scrollBehavior = scrollBehavior,
+            /** Same background expanded and collapsed: scrolling must not change the header colour. */
+            colors = TopAppBarDefaults.topAppBarColors(
+                containerColor = MaterialTheme.colorScheme.surface,
+                scrolledContainerColor = MaterialTheme.colorScheme.surface
+            ),
             title = {
                 /** Collapsed (scrolled): just the list name in one line; the icon and description fade out. */
                 val collapsed = (scrollBehavior?.state?.collapsedFraction ?: 0f) > COLLAPSED_THRESHOLD
