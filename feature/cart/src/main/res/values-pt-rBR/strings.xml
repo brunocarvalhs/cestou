@@ -38,4 +38,13 @@
     <string name="cart_budget_alert_list_exceeded">Esta lista passou do orçamento</string>
     <string name="cart_budget_alert_month_warning">Você está perto da meta do mês</string>
     <string name="cart_budget_alert_month_exceeded">Esta compra passa da meta do mês</string>
+
+    <!-- sdd-062: undo + trash -->
+    <string name="cart_snackbar_item_removed">%1$s removido</string>
+    <string name="cart_snackbar_undo">Desfazer</string>
+    <string name="cart_trash_title">Lixeira</string>
+    <string name="cart_trash_subtitle">Itens removidos desta lista</string>
+    <string name="cart_trash_empty">Nenhum item foi removido desta lista.</string>
+    <string name="cart_trash_item">%1$s × %2$s</string>
+    <string name="cart_trash_removed_by">Removido por %1$s</string>
 </resources>

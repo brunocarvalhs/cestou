@@ -80,6 +80,15 @@ internal fun ProductPhotoForm(
     ) {
         when {
             !hasCameraPermission -> PermissionDeniedState()
+            /** Before the camera branch: a barcode hit fills the list without any captured photo. */
+            !uiState.isAnalyzing && uiState.analysisResult.isNotEmpty() -> ProductAnalysisConfirmation(
+                products = uiState.analysisResult,
+                onUpdateItem = { intent.onAnalysisItemUpdated(it) },
+                onRemoveItem = { intent.onAnalysisItemRemoved(it) },
+                onConfirmAll = { intent.onConfirmAllAnalysisItems() },
+                onRetake = { intent.onRetake() }
+            )
+
             uiState.capturedImageUri == null -> CameraCaptureView(
                 onImageCaptured = {
                     intent.onImageCaptured(it)
@@ -89,15 +98,11 @@ internal fun ProductPhotoForm(
                     galleryLauncher.launch(
                         PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                     )
-                }
-            )
-
-            !uiState.isAnalyzing && uiState.analysisResult.isNotEmpty() -> ProductAnalysisConfirmation(
-                products = uiState.analysisResult,
-                onUpdateItem = { intent.onAnalysisItemUpdated(it) },
-                onRemoveItem = { intent.onAnalysisItemRemoved(it) },
-                onConfirmAll = { intent.onConfirmAllAnalysisItems() },
-                onRetake = { intent.onRetake() }
+                },
+                barcodeEnabled = uiState.barcodeEnabled,
+                isLookingUp = uiState.isLookingUpBarcode,
+                captureRequest = uiState.captureRequest,
+                onBarcodeScan = { intent.onBarcodeDetected(it) }
             )
 
             else -> ImagePreviewView(

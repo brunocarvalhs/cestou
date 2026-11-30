@@ -29,6 +29,7 @@ enum class AnalyticsScreen(val id: String, val screenClass: String) {
     CART_EDIT_ITEM("cart_edit_item", "EditItemContent"),
     CART_PRODUCT_HISTORY("cart_product_history", "ProductHistoryContent"),
     CART_SHARE_OPTIONS("cart_share_options", "ShareOptionsContent"),
+    CART_TRASH("cart_trash", "TrashContent"),
 
     PRODUCT_PICKER("product_picker", "ProductScreen"),
     PRODUCT_PHOTO_SCAN("product_photo_scan", "ProductPhotoContent"),

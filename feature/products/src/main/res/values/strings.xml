@@ -7,6 +7,7 @@
     <!-- Feature: Product -->
     <string name="product_ai_identifying">AI is identifying items&#8230;</string>
     <string name="product_photo_instruction">Frame the product\'s price tag inside the box</string>
+    <string name="product_photo_instruction_barcode">Point at the barcode, or take a photo of the product</string>
     <string name="product_header_add_to">Add to %s</string>
 
     <string name="product_error_load_image">Error loading image</string>

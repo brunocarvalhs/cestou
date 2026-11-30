@@ -1,5 +1,6 @@
 package br.com.brunocarvalhs.howmuch.feature.shopping.presentation.screen
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
@@ -21,9 +22,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarData
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -35,10 +41,12 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -64,6 +72,7 @@ import br.com.brunocarvalhs.howmuch.feature.shopping.presentation.components.sho
 import br.com.brunocarvalhs.howmuch.feature.shopping.presentation.components.shopping.ShoppingSearchBar
 import br.com.brunocarvalhs.howmuch.feature.shopping.presentation.intent.ShoppingListIntent
 import br.com.brunocarvalhs.howmuch.feature.shopping.presentation.state.ShoppingListUiState
+import kotlinx.coroutines.CancellationException
 
 private const val LOADING_ITEMS_COUNT = 5
 
@@ -85,6 +94,35 @@ internal fun ShoppingScreen(
             snackbarHostState.showSnackbar(
                 message = it.asString(context)
             )
+        }
+    }
+
+    val resources = LocalResources.current
+    val undoLabel = stringResource(R.string.shopping_list_snackbar_undo)
+    val currentIntent by rememberUpdatedState(intent)
+    val activity = LocalActivity.current
+    val pending = uiState.pendingDeletions.firstOrNull()
+    /**
+     * Driven by the ViewModel state, one pending list at a time: after a rotation the new screen
+     * finds the same pending list and shows its snackbar again, so "Undo" survives.
+     */
+    LaunchedEffect(pending?.id) {
+        val deletion = pending ?: return@LaunchedEffect
+        val result = try {
+            snackbarHostState.showSnackbar(
+                message = resources.getString(R.string.shopping_list_snackbar_deleted, deletion.title),
+                actionLabel = undoLabel,
+                duration = SnackbarDuration.Short
+            )
+        } catch (cancelled: CancellationException) {
+            /** Leaving the screen for real confirms the delete; a rotation keeps it pending. */
+            if (activity?.isChangingConfigurations != true) currentIntent.onCommitDelete(deletion.id)
+            throw cancelled
+        }
+        if (result == SnackbarResult.ActionPerformed) {
+            currentIntent.onUndoDelete(deletion.id)
+        } else {
+            currentIntent.onCommitDelete(deletion.id)
         }
     }
 
@@ -140,7 +178,11 @@ internal fun ShoppingScreen(
                     )
                 }
             },
-            snackbarHost = { SnackbarHost(snackbarHostState) },
+            snackbarHost = {
+                SnackbarHost(snackbarHostState) { data ->
+                    UndoAwareSnackbar(data, actionTestTag = "shopping_snackbar_undo_button")
+                }
+            },
             containerColor = MaterialTheme.colorScheme.background,
             contentWindowInsets = WindowInsets(0, 0, 0, 0)
         ) { padding ->
@@ -344,4 +386,21 @@ private fun rememberPreviewWindowSizeClass(): WindowSizeClass {
     return WindowSizeClass.calculateFromSize(
         DpSize(configuration.screenWidthDp.dp, configuration.screenHeightDp.dp)
     )
+}
+
+/** Default snackbar look, with a test tag on the action so UI tests can tap "Undo" in any locale. */
+@Composable
+private fun UndoAwareSnackbar(data: SnackbarData, actionTestTag: String) {
+    Snackbar(
+        modifier = Modifier.padding(12.dp),
+        action = data.visuals.actionLabel?.let { label ->
+            {
+                TextButton(onClick = data::performAction, modifier = Modifier.testTag(actionTestTag)) {
+                    Text(text = label)
+                }
+            }
+        }
+    ) {
+        Text(text = data.visuals.message)
+    }
 }

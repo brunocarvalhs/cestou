@@ -231,4 +231,9 @@
         <item quantity="other">%d people</item>
     </plurals>
     <string name="shopping_monthly_goal_title">Monthly goal</string>
+
+    <!-- sdd-062: undo delete -->
+    <string name="shopping_list_snackbar_deleted">\"%1$s\" deleted</string>
+    <string name="shopping_list_snackbar_undo">Undo</string>
+    <string name="shopping_management_error_delete">Could not delete the list. Please try again.</string>
 </resources>

@@ -15,6 +15,8 @@ internal data class ShoppingListIntent(
     val onDuplicate: (Shopping) -> Unit = {},
     val onShare: (Shopping) -> Unit = {},
     val onDelete: (String) -> Unit = {},
+    val onUndoDelete: (String) -> Unit = {},
+    val onCommitDelete: (String) -> Unit = {},
     val onEdit: (Shopping) -> Unit = {},
     val onUpdate: (Shopping) -> Unit = {},
     val onReopen: (Shopping) -> Unit = {},

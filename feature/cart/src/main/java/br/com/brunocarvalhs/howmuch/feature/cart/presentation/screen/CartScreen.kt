@@ -23,10 +23,14 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarData
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
@@ -36,11 +40,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.DpSize
@@ -48,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import br.com.brunocarvalhs.howmuch.core.domain.model.Product
 import br.com.brunocarvalhs.howmuch.core.domain.model.Shopping
 import br.com.brunocarvalhs.howmuch.core.theme.CestouTheme
@@ -68,7 +75,11 @@ import br.com.brunocarvalhs.howmuch.feature.cart.presentation.components.Product
 import br.com.brunocarvalhs.howmuch.feature.cart.presentation.components.budgetAlertText
 import br.com.brunocarvalhs.howmuch.feature.cart.presentation.intent.CartIntent
 import br.com.brunocarvalhs.howmuch.feature.cart.presentation.state.AiDockState
+import br.com.brunocarvalhs.howmuch.feature.cart.presentation.state.CartEvent
 import br.com.brunocarvalhs.howmuch.feature.cart.presentation.state.CartUiState
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.launch
 import kotlin.collections.component1
 import kotlin.collections.component2
 
@@ -93,7 +104,8 @@ internal fun CartScreen(
     intent: CartIntent = CartIntent(),
     onBack: () -> Unit = {},
     onOpenAiChat: () -> Unit = {},
-    onEditShopping: () -> Unit = {}
+    onEditShopping: () -> Unit = {},
+    events: Flow<CartEvent> = emptyFlow()
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -140,6 +152,33 @@ internal fun CartScreen(
                 message = listUpdatedMessage,
                 duration = SnackbarDuration.Short
             )
+        }
+    }
+
+    val resources = LocalResources.current
+    val undoLabel = stringResource(R.string.cart_snackbar_undo)
+    val currentIntent by rememberUpdatedState(intent)
+    LaunchedEffect(events, lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            events.collect { event ->
+                when (event) {
+                    is CartEvent.ProductDeleted -> launch {
+                        /**
+                         * The removal also shrinks the list, which shows "List updated": the undo must not wait
+                         * behind it. Another undo snackbar is left alone, so successive removals queue up.
+                         */
+                        snackbarHostState.currentSnackbarData
+                            ?.takeIf { it.visuals.actionLabel == null }
+                            ?.dismiss()
+                        val result = snackbarHostState.showSnackbar(
+                            message = resources.getString(R.string.cart_snackbar_item_removed, event.product.name),
+                            actionLabel = undoLabel,
+                            duration = SnackbarDuration.Short
+                        )
+                        if (result == SnackbarResult.ActionPerformed) currentIntent.onUndoDelete(event.product)
+                    }
+                }
+            }
         }
     }
 
@@ -218,6 +257,16 @@ internal fun CartScreen(
                                     onEditShopping()
                                 }
                             )
+                            if (uiState.isTrashEnabled) {
+                                DropdownMenuItem(
+                                    text = { Text(text = stringResource(R.string.cart_trash_title)) },
+                                    modifier = Modifier.testTag("cart_menu_trash"),
+                                    onClick = {
+                                        isUiVisible = false
+                                        intent.onOpenTrash()
+                                    }
+                                )
+                            }
                             if (!isLocked) {
                                 DropdownMenuItem(
                                     text = { Text(text = stringResource(R.string.shopping_list_menu_clear_purchased)) },
@@ -254,7 +303,7 @@ internal fun CartScreen(
                 SnackbarHost(
                     hostState = snackbarHostState,
                     modifier = Modifier.padding(bottom = 88.dp)
-                )
+                ) { data -> UndoAwareSnackbar(data, actionTestTag = "cart_snackbar_undo_button") }
             },
             contentWindowInsets = WindowInsets(0, 0, 0, 0)
         ) { paddingValues ->
@@ -422,4 +471,21 @@ private fun rememberPreviewWindowSizeClass(): WindowSizeClass {
     return WindowSizeClass.calculateFromSize(
         DpSize(configuration.screenWidthDp.dp, configuration.screenHeightDp.dp)
     )
+}
+
+/** Default snackbar look, with a test tag on the action so UI tests can tap "Undo" in any locale. */
+@Composable
+private fun UndoAwareSnackbar(data: SnackbarData, actionTestTag: String) {
+    Snackbar(
+        modifier = Modifier.padding(12.dp),
+        action = data.visuals.actionLabel?.let { label ->
+            {
+                TextButton(onClick = data::performAction, modifier = Modifier.testTag(actionTestTag)) {
+                    Text(text = label)
+                }
+            }
+        }
+    ) {
+        Text(text = data.visuals.message)
+    }
 }

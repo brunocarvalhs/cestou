@@ -13,6 +13,7 @@ import br.com.brunocarvalhs.howmuch.feature.cart.navigation.EditItemRoute
 import br.com.brunocarvalhs.howmuch.feature.cart.navigation.FinishPurchaseRoute
 import br.com.brunocarvalhs.howmuch.feature.cart.navigation.ProductHistoryRoute
 import br.com.brunocarvalhs.howmuch.feature.cart.navigation.ShareOptionsRoute
+import br.com.brunocarvalhs.howmuch.feature.cart.navigation.TrashRoute
 import br.com.brunocarvalhs.howmuch.feature.cart.navigation.cartGraph
 import javax.inject.Inject
 import kotlin.reflect.KClass
@@ -25,7 +26,8 @@ internal class CartNavGraph @Inject constructor() : FeatureNavGraph {
         ConfirmItemRoute::class to AnalyticsScreen.CART_CONFIRM_ITEM.toScreenName(),
         EditItemRoute::class to AnalyticsScreen.CART_EDIT_ITEM.toScreenName(),
         ProductHistoryRoute::class to AnalyticsScreen.CART_PRODUCT_HISTORY.toScreenName(),
-        ShareOptionsRoute::class to AnalyticsScreen.CART_SHARE_OPTIONS.toScreenName()
+        ShareOptionsRoute::class to AnalyticsScreen.CART_SHARE_OPTIONS.toScreenName(),
+        TrashRoute::class to AnalyticsScreen.CART_TRASH.toScreenName()
     )
 
     override fun registerGraph(

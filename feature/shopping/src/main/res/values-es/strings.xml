@@ -231,4 +231,9 @@
     <string name="shopping_wear_detail_quantity_hint">Cantidad</string>
     <string name="shopping_wear_detail_save">Guardar</string>
     <string name="shopping_wear_detail_cancel">Cancelar</string>
+
+    <!-- sdd-062: undo delete -->
+    <string name="shopping_list_snackbar_deleted">\"%1$s\" eliminada</string>
+    <string name="shopping_list_snackbar_undo">Deshacer</string>
+    <string name="shopping_management_error_delete">No se pudo eliminar la lista. Inténtalo de nuevo.</string>
 </resources>

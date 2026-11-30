@@ -12,5 +12,6 @@ internal data class ProductPhotoIntent(
     val onAnalysisItemRemoved: (String) -> Unit = {},
     val onConfirmAllAnalysisItems: () -> Unit = {},
     val onConfirmationMessageShown: () -> Unit = {},
-    val onErrorMessageShown: () -> Unit = {}
+    val onErrorMessageShown: () -> Unit = {},
+    val onBarcodeDetected: (String) -> Unit = {}
 )

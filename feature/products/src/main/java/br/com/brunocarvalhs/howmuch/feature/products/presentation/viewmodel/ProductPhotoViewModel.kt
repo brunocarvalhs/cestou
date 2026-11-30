@@ -15,9 +15,14 @@ import br.com.brunocarvalhs.howmuch.core.analytics.service.FirstTimeEventTracker
 import br.com.brunocarvalhs.howmuch.core.domain.model.FeedbackMoment
 import br.com.brunocarvalhs.howmuch.core.domain.model.Product
 import br.com.brunocarvalhs.howmuch.core.domain.services.FeedbackPromptRequester
+import br.com.brunocarvalhs.howmuch.core.remoteconfig.contract.FeatureFlagService
+import br.com.brunocarvalhs.howmuch.core.remoteconfig.model.FeatureFlagKeys
+import br.com.brunocarvalhs.howmuch.core.remoteconfig.model.RemoteConfigDefaults
 import br.com.brunocarvalhs.howmuch.feature.products.R
 import br.com.brunocarvalhs.howmuch.feature.products.domain.exception.ImageUnreadableException
+import br.com.brunocarvalhs.howmuch.feature.products.domain.model.ProductLookupResult
 import br.com.brunocarvalhs.howmuch.feature.products.domain.usecase.ProductAnalyzeImageUseCase
+import br.com.brunocarvalhs.howmuch.feature.products.domain.usecase.ProductBarcodeLookupUseCase
 import br.com.brunocarvalhs.howmuch.feature.products.domain.usecase.ProductSaveUseCase
 import br.com.brunocarvalhs.howmuch.feature.products.navigation.ProductPickerRoute
 import br.com.brunocarvalhs.howmuch.feature.products.presentation.helper.ProductAddSession
@@ -35,6 +40,10 @@ private const val SOURCE_PHOTO_SCAN = "photo_scan"
 
 private const val FEATURE_PHOTO_SCAN = "photo_scan"
 
+/** `source` of [AnalyticsEvents.PRODUCT_PHOTO_SCAN_PERFORMED]: how the products were identified. */
+private const val SCAN_SOURCE_BARCODE = "barcode"
+private const val SCAN_SOURCE_PHOTO = "photo"
+
 @HiltViewModel
 internal class ProductPhotoViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -44,12 +53,24 @@ internal class ProductPhotoViewModel @Inject constructor(
     private val analyticsTracker: AnalyticsTracker,
     private val firstTimeEventTracker: FirstTimeEventTracker,
     private val addSession: ProductAddSession,
-    private val feedbackPromptRequester: FeedbackPromptRequester
+    private val feedbackPromptRequester: FeedbackPromptRequester,
+    private val barcodeLookupUseCase: ProductBarcodeLookupUseCase,
+    featureFlags: FeatureFlagService
 ) : ViewModel() {
     private val shopping = savedStateHandle.toRoute<ProductPickerRoute>(ProductPickerRoute.typeMap).shopping
 
-    private val _uiState = MutableStateFlow(ProductPhotoUiState())
+    private val _uiState = MutableStateFlow(
+        ProductPhotoUiState(
+            barcodeEnabled = featureFlags.isEnabled(
+                FeatureFlagKeys.BARCODE_SCAN_ENABLED,
+                RemoteConfigDefaults.BARCODE_SCAN_ENABLED_DEFAULT
+            )
+        )
+    )
     val uiState = _uiState.asStateFlow()
+
+    /** Last code sent to the catalog; the camera keeps reading it while it stays in frame. */
+    private var lastLookedUpBarcode: String? = null
 
     init {
         addSession.onOpened()
@@ -66,7 +87,8 @@ internal class ProductPhotoViewModel @Inject constructor(
         onAnalysisItemRemoved = { id -> removeAnalysisItem(id) },
         onConfirmAllAnalysisItems = { confirmAllAnalysisItems() },
         onConfirmationMessageShown = { onConfirmationMessageShown() },
-        onErrorMessageShown = { onErrorMessageShown() }
+        onErrorMessageShown = { onErrorMessageShown() },
+        onBarcodeDetected = { code -> onBarcodeDetected(code) }
     )
 
     private fun onImageCaptured(uri: Uri) {
@@ -75,7 +97,53 @@ internal class ProductPhotoViewModel @Inject constructor(
 
     private fun retake() {
         analyticsTracker.trackAction(AnalyticsElements.PRODUCT_PHOTO_RETAKE)
+        lastLookedUpBarcode = null
         _uiState.update { it.copy(capturedImageUri = null, analysisResult = emptyList(), errorMessage = null) }
+    }
+
+    /**
+     * Barcode first: a catalog hit goes straight to the confirmation list. A miss (or a lookup
+     * error) asks the camera for a photo, which then runs the OCR → AI path of [analyzeImage].
+     * Ignored while anything else is in progress or already on screen.
+     */
+    private fun onBarcodeDetected(code: String) {
+        val state = _uiState.value
+        val busy = state.isAnalyzing || state.isLookingUpBarcode || state.capturedImageUri != null ||
+            state.analysisResult.isNotEmpty()
+        if (!state.barcodeEnabled || busy || code == lastLookedUpBarcode) return
+        lastLookedUpBarcode = code
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLookingUpBarcode = true, errorMessage = null) }
+            val lookup = barcodeLookupUseCase(code).onFailure { error ->
+                analyticsTracker.trackEvent(
+                    AnalyticsEvents.PRODUCT_BARCODE_LOOKUP_FAILED,
+                    mapOf(AnalyticsParams.REASON to error::class.simpleName.orEmpty())
+                )
+            }
+            val found = (lookup.getOrNull() as? ProductLookupResult.Found)?.product
+            analyticsTracker.trackEvent(
+                AnalyticsEvents.PRODUCT_BARCODE_SCANNED,
+                mapOf(AnalyticsParams.SHOPPING_ID to shopping.id, AnalyticsParams.FOUND to (found != null))
+            )
+            if (found != null) {
+                analyticsTracker.trackEvent(
+                    AnalyticsEvents.PRODUCT_PHOTO_SCAN_PERFORMED,
+                    mapOf(
+                        AnalyticsParams.SHOPPING_ID to shopping.id,
+                        AnalyticsParams.RESULT_COUNT to 1,
+                        AnalyticsParams.SOURCE to SCAN_SOURCE_BARCODE
+                    )
+                )
+            }
+            _uiState.update {
+                if (found != null) {
+                    it.copy(isLookingUpBarcode = false, analysisResult = listOf(found))
+                } else {
+                    it.copy(isLookingUpBarcode = false, captureRequest = it.captureRequest + 1)
+                }
+            }
+        }
     }
 
     private fun analyzeImage() {
@@ -90,7 +158,8 @@ internal class ProductPhotoViewModel @Inject constructor(
                         AnalyticsEvents.PRODUCT_PHOTO_SCAN_PERFORMED,
                         mapOf(
                             AnalyticsParams.SHOPPING_ID to shopping.id,
-                            AnalyticsParams.RESULT_COUNT to products.size
+                            AnalyticsParams.RESULT_COUNT to products.size,
+                            AnalyticsParams.SOURCE to SCAN_SOURCE_PHOTO
                         )
                     )
                     _uiState.update {

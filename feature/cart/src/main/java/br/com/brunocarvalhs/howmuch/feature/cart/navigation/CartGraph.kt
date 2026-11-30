@@ -32,6 +32,7 @@ import br.com.brunocarvalhs.howmuch.feature.cart.presentation.components.Confirm
 import br.com.brunocarvalhs.howmuch.feature.cart.presentation.components.EditItemContent
 import br.com.brunocarvalhs.howmuch.feature.cart.presentation.components.FinishPurchaseContent
 import br.com.brunocarvalhs.howmuch.feature.cart.presentation.components.ProductHistoryContent
+import br.com.brunocarvalhs.howmuch.feature.cart.presentation.components.TrashContent
 import br.com.brunocarvalhs.howmuch.feature.cart.presentation.screen.CartScreen
 import br.com.brunocarvalhs.howmuch.feature.cart.presentation.viewmodel.CartSubscriptionGateViewModel
 import br.com.brunocarvalhs.howmuch.feature.cart.presentation.viewmodel.CartViewModel
@@ -39,6 +40,7 @@ import br.com.brunocarvalhs.howmuch.feature.cart.presentation.viewmodel.ConfirmI
 import br.com.brunocarvalhs.howmuch.feature.cart.presentation.viewmodel.EditItemViewModel
 import br.com.brunocarvalhs.howmuch.feature.cart.presentation.viewmodel.FinishPurchaseViewModel
 import br.com.brunocarvalhs.howmuch.feature.cart.presentation.viewmodel.ShareOptionsViewModel
+import br.com.brunocarvalhs.howmuch.feature.cart.presentation.viewmodel.TrashViewModel
 import br.com.brunocarvalhs.howmuch.feature.shopping.navigation.EditShopping
 
 private const val PAYWALL_SOURCE_SHARE = "cart_share"
@@ -58,6 +60,7 @@ internal fun NavGraphBuilder.cartGraph(
         editItemDestination(navigator)
         productHistoryDestination(navigator)
         shareOptionsDestination(navigator)
+        trashDestination(navigator)
     }
 }
 
@@ -102,8 +105,38 @@ private fun NavGraphBuilder.cartDestination(
                 uiState.shopping?.let { shopping ->
                     navigator.navigate(EditShopping(shopping))
                 }
-            }
+            },
+            events = viewModel.events
         )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+private fun NavGraphBuilder.trashDestination(navigator: Navigator) {
+    dialog<TrashRoute> { backStackEntry ->
+        val viewModel: TrashViewModel = hiltViewModel()
+        val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+        val parentEntry = remember(backStackEntry) {
+            navigator.navController.getBackStackEntry<CartFlow>()
+        }
+
+        /** Avoids NavBackStackEntry.getViewModelStore() throwing after `parentEntry` is destroyed (Crashlytics fatal). */
+        val parentEntryLifecycleState by parentEntry.lifecycle.currentStateAsState()
+        if (parentEntryLifecycleState == Lifecycle.State.DESTROYED) return@dialog
+        /** Reuses the cart's resolved member profiles for "removed by", like the product history sheet. */
+        val listViewModel: CartViewModel = hiltViewModel(parentEntry)
+        val listUiState by listViewModel.uiState.collectAsStateWithLifecycle()
+
+        CestouModalBottomSheet(
+            onDismissRequest = { navigator.goBack() },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ) {
+            TrashContent(
+                items = uiState.items,
+                isLoading = uiState.isLoading,
+                memberProfiles = listUiState.memberProfiles
+            )
+        }
     }
 }
 

@@ -35,3 +35,7 @@ internal data class ProductHistoryRoute(val product: Product) : NavKey {
 
 @Serializable
 internal data object ShareOptionsRoute : NavKey
+
+/** Read-only log of the items removed from [shoppingId] (sdd-062). */
+@Serializable
+internal data class TrashRoute(val shoppingId: String) : NavKey
