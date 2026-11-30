@@ -26,6 +26,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import br.com.brunocarvalhs.howmuch.core.domain.model.Shopping
@@ -49,31 +50,40 @@ internal fun CartDetailHeader(
         LargeTopAppBar(
             scrollBehavior = scrollBehavior,
             title = {
-                Row {
-                    Box(
-                        modifier = Modifier
-                            .size(56.dp)
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(Color(HEADER_ICON_BACKGROUND)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (iconUrl != null) {
-                            AsyncImage(
-                                model = iconUrl,
-                                contentDescription = null,
-                                modifier = Modifier.size(32.dp)
-                            )
-                        } else {
-                            Text(
-                                text = emoji ?: Shopping.DEFAULT_EMOJI,
-                                style = MaterialTheme.typography.headlineSmall
-                            )
+                /** Collapsed (scrolled): just the list name in one line; the icon and description fade out. */
+                val collapsed = (scrollBehavior?.state?.collapsedFraction ?: 0f) > COLLAPSED_THRESHOLD
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (!collapsed) {
+                        Box(
+                            modifier = Modifier
+                                .size(56.dp)
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(Color(HEADER_ICON_BACKGROUND)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (iconUrl != null) {
+                                AsyncImage(
+                                    model = iconUrl,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(32.dp)
+                                )
+                            } else {
+                                Text(
+                                    text = emoji ?: Shopping.DEFAULT_EMOJI,
+                                    style = MaterialTheme.typography.headlineSmall
+                                )
+                            }
                         }
+                        Spacer(modifier = Modifier.width(16.dp))
                     }
-                    Spacer(modifier = Modifier.width(16.dp))
                     Column {
-                        Text(title, style = MaterialTheme.typography.titleLarge)
-                        if (description.isNotBlank()) {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.titleLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        if (!collapsed && description.isNotBlank()) {
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(description, style = MaterialTheme.typography.bodyMedium)
                         }
@@ -102,3 +112,4 @@ private fun CartDetailHeaderPreview() {
 }
 
 private const val HEADER_ICON_BACKGROUND = 0xFFF0F0F0
+private const val COLLAPSED_THRESHOLD = 0.5f

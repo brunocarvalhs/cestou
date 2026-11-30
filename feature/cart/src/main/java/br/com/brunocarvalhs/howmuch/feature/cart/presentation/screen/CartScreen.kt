@@ -37,6 +37,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
@@ -51,6 +52,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
@@ -214,10 +216,15 @@ internal fun CartScreen(
 
     val isLocked = uiState.shopping?.status == Shopping.Status.FINISH
 
+    /** Scrolling the list collapses the big header into a bar with just the list name. */
+    val headerScrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+
     DragAndDropContainer {
         Scaffold(
+            modifier = Modifier.nestedScroll(headerScrollBehavior.nestedScrollConnection),
             topBar = {
                 CartDetailHeader(
+                    scrollBehavior = headerScrollBehavior,
                     title = uiState.shopping?.title
                         ?: stringResource(R.string.shopping_list_default_title),
                     description = uiState.shopping?.description.orEmpty(),
