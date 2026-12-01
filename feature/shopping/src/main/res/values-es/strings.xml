@@ -74,7 +74,6 @@
     <string name="shopping_list_default_title">Lista de productos</string>
     <string name="shopping_list_members_collaborating">%d miembros colaborando</string>
     <string name="shopping_list_menu_clear_purchased">Limpiar comprados</string>
-    <string name="shopping_list_move_to">Mover a&#8230;</string>
     <string name="shopping_list_finish_title">Finalizar Compra</string>
     <string name="shopping_list_finish_description">Ingrese el monto total pagado y el lugar de compra.</string>
     <string name="shopping_list_label_total_value">Monto Total</string>

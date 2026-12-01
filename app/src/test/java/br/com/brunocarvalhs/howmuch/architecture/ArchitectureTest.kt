@@ -219,7 +219,7 @@ class ArchitectureTest {
         val FEATURE_LAYERS = setOf("data", "di", "domain", "navigation", "presentation", "commons")
 
         val CORE_LAYERS = setOf(
-            "annotation", "base", "budget", "cloud", "components", "contract", "di", "dragdrop", "entity",
+            "annotation", "base", "budget", "cloud", "components", "contract", "di", "entity",
             "exception", "extensions", "functions", "initializer", "mobile", "model", "modifiers", "network",
             "prompt", "registry", "repository", "retry", "security", "service", "services", "usecase",
             "util", "utils", "wear", "wearable",
