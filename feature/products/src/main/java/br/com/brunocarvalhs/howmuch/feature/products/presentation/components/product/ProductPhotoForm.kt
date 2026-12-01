@@ -89,6 +89,9 @@ internal fun ProductPhotoForm(
                 onRetake = { intent.onRetake() }
             )
 
+            /** Black until the saved mode loads, so the camera never opens in one mode and jumps (sdd-063). */
+            !uiState.isCameraModeReady -> Unit
+
             uiState.capturedImageUri == null -> CameraCaptureView(
                 onImageCaptured = {
                     intent.onImageCaptured(it)
@@ -99,10 +102,14 @@ internal fun ProductPhotoForm(
                         PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                     )
                 },
-                barcodeEnabled = uiState.barcodeEnabled,
+                modeSelectorEnabled = uiState.barcodeEnabled,
+                mode = uiState.cameraMode,
                 isLookingUp = uiState.isLookingUpBarcode,
-                captureRequest = uiState.captureRequest,
-                onBarcodeScan = { intent.onBarcodeDetected(it) }
+                hint = uiState.barcodeHint,
+                onModeChange = { mode, source -> intent.onCameraModeSelected(mode, source) },
+                onBarcodeScan = { intent.onBarcodeDetected(it) },
+                onBarcodeMissing = { intent.onBarcodeMissing() },
+                onHintDismiss = { intent.onBarcodeHintDismissed() }
             )
 
             else -> ImagePreviewView(

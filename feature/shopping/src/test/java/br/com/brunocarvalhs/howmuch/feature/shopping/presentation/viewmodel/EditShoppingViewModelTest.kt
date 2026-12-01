@@ -81,7 +81,6 @@ class EditShoppingViewModelTest {
         val fields = mapOf(
             "title" to "New Title",
             "description" to "",
-            "isCategorized" to true,
             "price" to 0.0,
             "budget" to NetworkService.FieldOp.Delete
         )
@@ -99,7 +98,6 @@ class EditShoppingViewModelTest {
         val fields = mapOf(
             "title" to shopping.title,
             "description" to shopping.description,
-            "isCategorized" to true,
             "price" to 0.0,
             "budget" to NetworkService.FieldOp.Delete
         )
@@ -111,7 +109,7 @@ class EditShoppingViewModelTest {
         coVerify {
             shoppingUpdateUseCase(
                 "list1",
-                match { it.keys == setOf("title", "description", "isCategorized", "price", "budget") }
+                match { it.keys == setOf("title", "description", "price", "budget") }
             )
         }
     }
@@ -122,7 +120,6 @@ class EditShoppingViewModelTest {
         val fields = mapOf(
             "title" to shopping.title,
             "description" to shopping.description,
-            "isCategorized" to true,
             "price" to 0.0,
             "budget" to NetworkService.FieldOp.Delete
         )
@@ -139,7 +136,6 @@ class EditShoppingViewModelTest {
         val fields = mapOf(
             "title" to shopping.title,
             "description" to shopping.description,
-            "isCategorized" to true,
             "price" to 0.0,
             "budget" to NetworkService.FieldOp.Delete
         )

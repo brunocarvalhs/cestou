@@ -137,14 +137,32 @@ class ShoppingListViewModelTest {
     }
 
     @Test
-    fun `onCreateConfirmed creates a list and tracks the created event`() = runTest {
-        val created = ownedShopping.copy(id = "new-list")
+    fun `onCreateConfirmed passes the budget and tracks that a goal was set`() = runTest {
+        val created = ownedShopping.copy(id = "new-list", budget = 300.0)
         coEvery {
-            shoppingCreateUseCase.invoke("Title", "Desc", Shopping.DEFAULT_EMOJI)
+            shoppingCreateUseCase.invoke("Title", "Desc", Shopping.DEFAULT_EMOJI, 300.0)
         } returns Result.success(created)
         val vm = viewModel()
 
-        vm.intent.onCreateConfirmed("Title", "Desc", Shopping.DEFAULT_EMOJI)
+        vm.intent.onCreateConfirmed("Title", "Desc", Shopping.DEFAULT_EMOJI, 300.0)
+
+        coVerify {
+            analyticsTracker.trackEvent(
+                AnalyticsEvents.SHOPPING_BUDGET_SET,
+                mapOf("shopping_id" to "new-list", "has_budget" to true)
+            )
+        }
+    }
+
+    @Test
+    fun `onCreateConfirmed creates a list and tracks the created event`() = runTest {
+        val created = ownedShopping.copy(id = "new-list")
+        coEvery {
+            shoppingCreateUseCase.invoke("Title", "Desc", Shopping.DEFAULT_EMOJI, null)
+        } returns Result.success(created)
+        val vm = viewModel()
+
+        vm.intent.onCreateConfirmed("Title", "Desc", Shopping.DEFAULT_EMOJI, null)
 
         coVerify {
             analyticsTracker.trackEvent(AnalyticsEvents.SHOPPING_LIST_CREATED, mapOf("shopping_id" to "new-list"))

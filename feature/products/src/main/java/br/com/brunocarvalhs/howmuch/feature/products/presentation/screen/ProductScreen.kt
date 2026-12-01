@@ -15,20 +15,16 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
-import androidx.navigation.compose.dialog
 import androidx.navigation.compose.rememberNavController
 import br.com.brunocarvalhs.howmuch.core.domain.model.Shopping
 import br.com.brunocarvalhs.howmuch.core.theme.CestouTheme
 import br.com.brunocarvalhs.howmuch.core.theme.PreviewCestouScreens
-import br.com.brunocarvalhs.howmuch.core.ui.components.CategoryPickerDialog
 import br.com.brunocarvalhs.howmuch.feature.products.presentation.components.common.Options
 import br.com.brunocarvalhs.howmuch.feature.products.presentation.components.product.ProductForm
 import br.com.brunocarvalhs.howmuch.feature.products.presentation.components.product.ProductHeader
 import br.com.brunocarvalhs.howmuch.feature.products.presentation.components.product.ProductPhotoForm
 import br.com.brunocarvalhs.howmuch.feature.products.presentation.viewmodel.ProductFormViewModel
 import br.com.brunocarvalhs.howmuch.feature.products.presentation.viewmodel.ProductPhotoViewModel
-
-private const val CATEGORY_PICKER_ROUTE = "product_form/category_picker"
 
 /**
  * One natural flow, no tab picker: [Options.FORM] (manual entry) is the only start destination,
@@ -45,9 +41,8 @@ internal fun ProductScreen(
 ) {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
-    // Checked against Photo specifically (not "route != Form") so the category picker dialog —
-    // which also pushes a back-stack entry — doesn't cause the Form step's own header to
-    // reappear behind it.
+
+    /** Only the camera step shows a back header; the Form step dismisses through the sheet. */
     val canNavigateBack = navBackStackEntry?.destination?.route == Options.PHOTO.name
 
     val viewModelStoreOwner = checkNotNull(LocalViewModelStoreOwner.current) {
@@ -87,11 +82,6 @@ internal fun ProductScreen(
                         navController.navigate(Options.PHOTO.name) {
                             launchSingleTop = true
                         }
-                    },
-                    onOpenCategoryPicker = {
-                        navController.navigate(CATEGORY_PICKER_ROUTE) {
-                            launchSingleTop = true
-                        }
                     }
                 )
             }
@@ -102,20 +92,6 @@ internal fun ProductScreen(
                     uiState = uiState,
                     intent = viewModel.intent,
                     snackbarHostState = snackbarHostState
-                )
-            }
-            dialog(CATEGORY_PICKER_ROUTE) {
-                // Same ProductFormViewModel instance as the Form step (shared viewModelStoreOwner),
-                // so picking a category here writes straight back into the form's own state.
-                val viewModel: ProductFormViewModel = hiltViewModel(viewModelStoreOwner = viewModelStoreOwner)
-                val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-                CategoryPickerDialog(
-                    selected = uiState.category,
-                    onSelect = { category ->
-                        viewModel.intent.onCategorySelected(category)
-                        navController.popBackStack()
-                    },
-                    onDismiss = { navController.popBackStack() }
                 )
             }
         }

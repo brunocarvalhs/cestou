@@ -1,20 +1,25 @@
 package br.com.brunocarvalhs.howmuch.feature.cart.presentation.screen
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -22,6 +27,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarData
@@ -31,6 +37,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
@@ -41,9 +48,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
@@ -59,17 +68,18 @@ import br.com.brunocarvalhs.howmuch.core.domain.model.Product
 import br.com.brunocarvalhs.howmuch.core.domain.model.Shopping
 import br.com.brunocarvalhs.howmuch.core.theme.CestouTheme
 import br.com.brunocarvalhs.howmuch.core.theme.PreviewCestouScreens
-import br.com.brunocarvalhs.howmuch.core.ui.components.CestouCategoryHeader
 import br.com.brunocarvalhs.howmuch.core.ui.components.CestouEmptyState
 import br.com.brunocarvalhs.howmuch.core.ui.components.CestouLockedBanner
 import br.com.brunocarvalhs.howmuch.core.ui.extensions.CurrencyFormatter
+import br.com.brunocarvalhs.howmuch.core.ui.extensions.matchesSearch
 import br.com.brunocarvalhs.howmuch.core.ui.extensions.rememberCurrencyFormatter
 import br.com.brunocarvalhs.howmuch.core.ui.utils.StableList
 import br.com.brunocarvalhs.howmuch.core.ui.utils.exposeTestTags
 import br.com.brunocarvalhs.howmuch.feature.cart.R
 import br.com.brunocarvalhs.howmuch.feature.cart.presentation.components.CartBottomBar
-import br.com.brunocarvalhs.howmuch.feature.cart.presentation.components.CartBudgetLines
 import br.com.brunocarvalhs.howmuch.feature.cart.presentation.components.CartDetailHeader
+import br.com.brunocarvalhs.howmuch.feature.cart.presentation.components.CartSearchField
+import br.com.brunocarvalhs.howmuch.feature.cart.presentation.components.CartSummaryCard
 import br.com.brunocarvalhs.howmuch.feature.cart.presentation.components.ProductListItem
 import br.com.brunocarvalhs.howmuch.feature.cart.presentation.components.budgetAlertText
 import br.com.brunocarvalhs.howmuch.feature.cart.presentation.intent.CartIntent
@@ -79,20 +89,20 @@ import br.com.brunocarvalhs.howmuch.feature.cart.presentation.state.CartUiState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
-import kotlin.collections.component1
-import kotlin.collections.component2
+
+/** Room under the last card for the AI button, so it never covers an item. */
+private val LIST_BOTTOM_PADDING = 96.dp
 
 private data class CartSummary(
     val totalAmount: Double,
     val cartAmount: Double,
     val purchasedCount: Int,
     val currencyFormatter: CurrencyFormatter,
-    val isCategorized: Boolean,
-    val groupedProducts: Map<String, List<Product>>
+    /** Already ordered by SortProductsUseCase (stable: checking an item never moves it). */
+    val products: List<Product>
 )
 
-/** Tipos de conteúdo da lista do carrinho: deixam o Compose reaproveitar slots entre itens do mesmo tipo. */
-private const val CONTENT_TYPE_CATEGORY_HEADER = "category_header"
+/** Tipo de conteúdo dos produtos na lista do carrinho: deixa o Compose reaproveitar os slots entre eles. */
 private const val CONTENT_TYPE_PRODUCT = "product"
 
 @OptIn(
@@ -116,26 +126,31 @@ internal fun CartScreen(
     val isKeyboardVisible = WindowInsets.isImeVisible
 
     var isUiVisible by remember { mutableStateOf(false) }
-    var collapsedCategories by remember { mutableStateOf(emptySet<String>()) }
 
     val isExpanded = windowSizeClass?.widthSizeClass == WindowWidthSizeClass.Expanded
 
     val currencyFormatter: CurrencyFormatter = rememberCurrencyFormatter()
 
-    val isCategorized = uiState.shopping?.isCategorized ?: true
-    val cartSummary = remember(uiState.products, currencyFormatter, isCategorized) {
+    val cartSummary = remember(uiState.products, currencyFormatter) {
         CartSummary(
             totalAmount = uiState.products.sumOf { it.total },
             cartAmount = uiState.products.sumOf { if (it.isPurchased) it.total else 0.0 },
             purchasedCount = uiState.products.count { it.isPurchased },
             currencyFormatter = currencyFormatter,
-            isCategorized = isCategorized,
-            groupedProducts = if (isCategorized) {
-                uiState.products.asReversed().groupBy { it.category }
-            } else {
-                mapOf("" to uiState.products.asReversed())
-            }
+            products = uiState.products
         )
+    }
+
+    /** Search only appears for long lists; the query survives rotation. */
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var isSearchOpen by rememberSaveable { mutableStateOf(false) }
+    val closeSearch = {
+        isSearchOpen = false
+        searchQuery = ""
+    }
+    BackHandler(enabled = isSearchOpen, onBack = closeSearch)
+    val visibleProducts = remember(cartSummary.products, searchQuery) {
+        cartSummary.products.filter { it.name.matchesSearch(searchQuery) }
     }
 
     val listUpdatedMessage = stringResource(R.string.shopping_list_updated)
@@ -203,21 +218,31 @@ internal fun CartScreen(
 
     val isLocked = uiState.shopping?.status == Shopping.Status.FINISH
 
+    /** Scrolling the list collapses the big header into a bar with just the list name. */
+    val headerScrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+
     Scaffold(
+        modifier = Modifier.nestedScroll(headerScrollBehavior.nestedScrollConnection),
         topBar = {
             CartDetailHeader(
+                scrollBehavior = headerScrollBehavior,
                 title = uiState.shopping?.title
                     ?: stringResource(R.string.shopping_list_default_title),
                 description = uiState.shopping?.description.orEmpty(),
                 emoji = uiState.shopping?.emoji,
                 onBack = onBack,
-                footer = {
-                    CartBudgetLines(
-                        listProgress = uiState.listBudgetProgress,
-                        monthProgress = uiState.monthProgress
-                    )
-                },
                 actions = {
+                    if (uiState.products.isNotEmpty()) {
+                        IconButton(
+                            onClick = { if (isSearchOpen) closeSearch() else isSearchOpen = true },
+                            modifier = Modifier.testTag("cart_search_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Search,
+                                contentDescription = stringResource(R.string.cart_search_hint)
+                            )
+                        }
+                    }
                     IconButton(
                         onClick = {
                             intent.onShareShopping()
@@ -320,68 +345,86 @@ internal fun CartScreen(
             Modifier.padding(paddingValues)
         }
         Box(modifier = contentModifier) {
-            LazyColumn(modifier = Modifier.fillMaxSize()) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(top = 16.dp, bottom = LIST_BOTTOM_PADDING),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 if (isLocked) {
                     item {
                         CestouLockedBanner()
                     }
                 }
 
+                val hasBudget = uiState.listBudgetProgress?.ratio != null || uiState.monthProgress?.ratio != null
+                if (uiState.products.isNotEmpty() || hasBudget) {
+                    item(key = "summary") {
+                        CartSummaryCard(
+                            purchasedCount = cartSummary.purchasedCount,
+                            totalCount = uiState.products.size,
+                            listProgress = uiState.listBudgetProgress,
+                            monthProgress = uiState.monthProgress,
+                            modifier = Modifier.padding(bottom = 8.dp)
+                        )
+                    }
+                }
                 if (uiState.products.isEmpty()) {
                     item {
                         CestouEmptyState()
                     }
                 }
 
-                cartSummary.groupedProducts.forEach { (category, products) ->
-                    val isCollapsed = cartSummary.isCategorized && category in collapsedCategories
-
-                    if (cartSummary.isCategorized) {
-                        item(key = "header_$category", contentType = CONTENT_TYPE_CATEGORY_HEADER) {
-                            CestouCategoryHeader(
-                                category = category,
-                                expanded = !isCollapsed,
-                                onToggle = {
-                                    collapsedCategories = if (category in collapsedCategories) {
-                                        collapsedCategories - category
-                                    } else {
-                                        collapsedCategories + category
-                                    }
-                                }
-                            )
-                        }
-                    }
-
-                    if (isCollapsed) return@forEach
-
-                    itemsIndexed(
-                        items = products,
-                        key = { _, product -> product.id },
-                        contentType = { _, _ -> CONTENT_TYPE_PRODUCT },
-                    ) { index, product ->
-                        // Attribution avatar only makes sense once there's more than one member
-                        // to attribute to (spec IAA-01 AC6), and only once the product actually
-                        // has history to show — a legacy product with none renders like a
-                        // single-member list instead of a clickable "no history yet" avatar
-                        // (design.md Error Handling Strategy).
-                        val showAttribution = (uiState.shopping?.users?.size ?: 0) > 1 &&
-                            product.lastActivity != null
-                        ProductListItem(
-                            product = product,
-                            enabled = !isLocked,
-                            onDelete = { intent.onDeleteProduct(product) },
-                            onEdit = { intent.onEditProduct(product) },
-                            onTogglePurchased = { intent.onTogglePurchased(product, it) },
-                            showDivider = index < uiState.products.size - 1,
-                            showAttribution = showAttribution,
-                            attributionProfile = if (showAttribution) {
-                                uiState.memberProfiles[product.lastActivity?.userId]
-                            } else {
-                                null
-                            },
-                            onShowHistory = { intent.onShowProductHistory(product) }
+                if (isSearchOpen) {
+                    item(key = "search") {
+                        CartSearchField(
+                            query = searchQuery,
+                            onQueryChange = { searchQuery = it },
+                            onClose = closeSearch,
+                            modifier = Modifier.padding(bottom = 8.dp)
                         )
                     }
+                }
+
+                if (visibleProducts.isEmpty() && searchQuery.isNotBlank()) {
+                    item(key = "search_empty") {
+                        Text(
+                            text = stringResource(R.string.cart_search_empty, searchQuery.trim()),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(24.dp)
+                                .testTag("cart_search_empty")
+                        )
+                    }
+                }
+
+                items(
+                    items = visibleProducts,
+                    key = { it.id },
+                    contentType = { CONTENT_TYPE_PRODUCT },
+                ) { product ->
+                    // Attribution avatar only makes sense once there's more than one member
+                    // to attribute to (spec IAA-01 AC6), and only once the product actually
+                    // has history to show — a legacy product with none renders like a
+                    // single-member list instead of a clickable "no history yet" avatar
+                    // (design.md Error Handling Strategy).
+                    val showAttribution = (uiState.shopping?.users?.size ?: 0) > 1 &&
+                        product.lastActivity != null
+                    ProductListItem(
+                        product = product,
+                        enabled = !isLocked,
+                        onDelete = { intent.onDeleteProduct(product) },
+                        onEdit = { intent.onEditProduct(product) },
+                        onTogglePurchased = { intent.onTogglePurchased(product, it) },
+                        showAttribution = showAttribution,
+                        attributionProfile = if (showAttribution) {
+                            uiState.memberProfiles[product.lastActivity?.userId]
+                        } else {
+                            null
+                        },
+                        onShowHistory = { intent.onShowProductHistory(product) }
+                    )
                 }
             }
 

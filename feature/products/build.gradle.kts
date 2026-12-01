@@ -14,6 +14,7 @@ dependencies {
     implementation(project(":core:navigation"))
     implementation(project(":core:ai"))
     implementation(project(":core:remote-config"))
+    implementation(project(":core:data"))
 
     implementation(libs.androidx.compose.material3.adaptive)
     implementation(libs.androidx.compose.material3.adaptive.layout)
@@ -33,6 +34,7 @@ dependencies {
     implementation(libs.mlkit.text.recognition)
 
     implementation(libs.coil.compose)
+    implementation(libs.androidx.datastore.preferences)
 
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.runner)

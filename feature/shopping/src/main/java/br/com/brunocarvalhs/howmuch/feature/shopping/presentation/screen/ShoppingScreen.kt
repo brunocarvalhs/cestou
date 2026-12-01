@@ -233,12 +233,8 @@ internal fun ShoppingScreen(
             shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
         ) {
             CreateShoppingContent(
-                onConfirm = { title, description, emoji ->
-                    intent.onCreateConfirmed(
-                        title,
-                        description,
-                        emoji
-                    )
+                onConfirm = { title, description, emoji, budget ->
+                    intent.onCreateConfirmed(title, description, emoji, budget)
                 },
                 onCancel = { intent.onShowCreateSheet(false) }
             )

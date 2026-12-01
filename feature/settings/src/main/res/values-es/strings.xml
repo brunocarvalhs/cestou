@@ -53,7 +53,7 @@
 
     <string name="settings_shopping_preferences">Preferências de Compra</string>
     <string name="settings_shopping_default_sorting">Orden predeterminado de las listas</string>
-    <string name="settings_shopping_sort_category">Por Categoría</string>
+    <string name="settings_shopping_sort_category">Más recientes primero</string>
     <string name="settings_shopping_sort_name">Por Nombre</string>
     <string name="settings_shopping_reminders">Recordatorios de compras</string>
     <string name="settings_shopping_reminders_desc">Notificar cuando haya listas pendientes</string>

@@ -53,7 +53,7 @@
 
     <string name="settings_shopping_preferences">Shopping Preferences</string>
     <string name="settings_shopping_default_sorting">Default list sorting</string>
-    <string name="settings_shopping_sort_category">By Category</string>
+    <string name="settings_shopping_sort_category">Most recent first</string>
     <string name="settings_shopping_sort_name">By Name</string>
     <string name="settings_shopping_reminders">Shopping Reminders</string>
     <string name="settings_shopping_reminders_desc">Notify when there are pending lists</string>

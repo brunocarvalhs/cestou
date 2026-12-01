@@ -46,4 +46,16 @@
     <string name="cart_trash_empty">Nenhum item foi removido desta lista.</string>
     <string name="cart_trash_item">%1$s × %2$s</string>
     <string name="cart_trash_removed_by">Removido por %1$s</string>
+    <string name="cart_trash_restore">Recuperar</string>
+    <string name="cart_trash_restore_description">Recuperar %1$s</string>
+    <string name="cart_trash_restore_error">Não foi possível recuperar o item. Tente de novo.</string>
+    <string name="cart_search_hint">Buscar na lista</string>
+    <string name="cart_search_empty">Nenhum item com “%1$s”</string>
+    <string name="cart_search_clear">Limpar busca</string>
+    <string name="cart_item_quantity_unit_price">%1$s × %2$s</string>
+    <plurals name="cart_progress_items">
+        <item quantity="one">%1$d de %2$d item</item>
+        <item quantity="other">%1$d de %2$d itens</item>
+    </plurals>
+    <string name="cart_item_edit_description">Editar item</string>
 </resources>

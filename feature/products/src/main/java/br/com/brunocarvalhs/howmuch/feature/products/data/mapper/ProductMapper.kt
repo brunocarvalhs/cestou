@@ -13,6 +13,7 @@ internal fun ProductModel.toDomain(): Product = Product(
     isPurchased = isPurchased,
     category = category,
     barcode = barcode,
+    imageUrl = imageUrl,
     history = history.mapNotNull { it.toDomain() },
 )
 
@@ -24,5 +25,6 @@ internal fun Product.toModel(): ProductModel = ProductModel(
     isPurchased = isPurchased,
     category = category,
     barcode = barcode,
+    imageUrl = imageUrl,
     history = history.map { it.toModel() },
 )

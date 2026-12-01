@@ -154,13 +154,21 @@ class ArchitectureTest {
     fun `every intent callback is tracked by its view model or explicitly exempt`() {
         val field = Regex("""val\s+(on\w+)\s*:""")
         val viewModels = production.filter { it.name.endsWith("ViewModel") }
+
+        /** Helpers next to the view models (e.g. BarcodeScanController) that track on their behalf. */
+        val helpers = production.filter {
+            !it.name.endsWith("ViewModel") && it.packageName.endsWith(".presentation.viewmodel")
+        }
         val violations = production
             .filter { it.name.endsWith("Intent") && ".feature." in it.packageName }
             .filter { ".presentation." in it.packageName }
             .flatMap { file ->
+                val helperText = helpers
+                    .filter { it.featureName() == file.featureName() }
+                    .joinToString(separator = "\n") { it.text }
                 val sources = viewModels.filter { it.featureName() == file.featureName() }.map { it.text }
                 field.findAll(file.text).map { it.groupValues[1] }
-                    .filterNot { name -> sources.any { text -> isTracked(text, name) } }
+                    .filterNot { name -> sources.any { text -> isTracked(text + "\n" + helperText, name) } }
                     .map { "${file.name}.$it" }
             }
             .toSet()
@@ -264,7 +272,6 @@ class ArchitectureTest {
             "NotificationsIntent.onBack",
             "NotificationsIntent.onRefreshTimes",
             "PaywallIntent.onBack",
-            "ProductFormIntent.onCategorySelected",
             "ProductFormIntent.onDuplicateWarningShown",
             "ProductFormIntent.onNameChange",
             "ProductFormIntent.onPriceChange",
@@ -272,6 +279,7 @@ class ArchitectureTest {
             "ProductFormIntent.onSaveErrorShown",
             "ProductPhotoIntent.onAnalysisItemRemoved",
             "ProductPhotoIntent.onAnalysisItemUpdated",
+            "ProductPhotoIntent.onBarcodeHintDismissed",
             "ProductPhotoIntent.onConfirmationMessageShown",
             "ProductPhotoIntent.onErrorMessageShown",
             "ProductPhotoIntent.onImageCaptured",

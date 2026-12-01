@@ -6,35 +6,46 @@ import org.junit.Test
 
 class StableReadTrackerTest {
 
-    @Test
-    fun `reports a code only after two equal reads in a row`() {
-        val tracker = StableReadTracker(requiredStableReads = 2)
+    private val tracker = StableReadTracker(requiredStableReads = 2)
 
-        assertNull(tracker.onRead("A"))
-        assertEquals("A", tracker.onRead("A"))
+    @Test
+    fun `a code shows only after two frames agree`() {
+        assertNull(tracker.onRead(CODE))
+        assertEquals(CODE, tracker.onRead(CODE))
     }
 
     @Test
-    fun `a different read or an empty frame restarts the count`() {
-        val tracker = StableReadTracker(requiredStableReads = 2)
+    fun `a stable code keeps being reported`() {
+        tracker.onRead(CODE)
+        tracker.onRead(CODE)
 
-        tracker.onRead("A")
-        assertNull(tracker.onRead("B"))
+        assertEquals(CODE, tracker.onRead(CODE))
+    }
+
+    @Test
+    fun `a different code restarts the count`() {
+        tracker.onRead(CODE)
+        tracker.onRead(CODE)
+
+        assertNull(tracker.onRead(OTHER))
+        assertEquals(OTHER, tracker.onRead(OTHER))
+    }
+
+    @Test
+    fun `a frame without a code resets it`() {
+        tracker.onRead(CODE)
         assertNull(tracker.onRead(null))
-        assertNull(tracker.onRead("B"))
-        assertEquals("B", tracker.onRead("B"))
+        assertNull(tracker.onRead(CODE))
     }
 
     @Test
-    fun `the same code is not reported again until another one shows up`() {
-        val tracker = StableReadTracker(requiredStableReads = 2)
-        tracker.onRead("A")
-        tracker.onRead("A")
+    fun `blank values count as no code`() {
+        assertNull(tracker.onRead(" "))
+        assertNull(tracker.onRead(" "))
+    }
 
-        assertNull(tracker.onRead("A"))
-        tracker.onRead("B")
-        assertEquals("B", tracker.onRead("B"))
-        tracker.onRead("A")
-        assertEquals("A", tracker.onRead("A"))
+    private companion object {
+        const val CODE = "7894900011517"
+        const val OTHER = "7891962071404"
     }
 }
