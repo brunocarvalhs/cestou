@@ -40,7 +40,6 @@
         <item quantity="one">1 artículo añadido a la lista</item>
         <item quantity="other">%d artículos añadidos a la lista</item>
     </plurals>
-    <string name="product_photo_quantity_label">Cantidad</string>
     <string name="product_photo_error_no_products_found">No se identificó ningún producto. Intenta con una foto más nítida y bien iluminada.</string>
     <string name="product_photo_error_analysis_failed">No se pudo analizar la foto. Inténtalo de nuevo.</string>
 
