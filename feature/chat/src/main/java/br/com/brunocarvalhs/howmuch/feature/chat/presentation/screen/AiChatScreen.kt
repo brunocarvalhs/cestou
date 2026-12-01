@@ -398,7 +398,10 @@ fun AiChatScreen(
                             item { TypingBubble(activityLabelFor(state.activeAction)) }
                         }
 
-                        items(reversedMessages) { message ->
+                        items(
+                            items = reversedMessages,
+                            contentType = { it.sender },
+                        ) { message ->
                             val showFeedback = state.feedbackEnabled &&
                                 message.sender == ChatMessage.Sender.ASSISTANT &&
                                 state.turns.containsKey(message.id)

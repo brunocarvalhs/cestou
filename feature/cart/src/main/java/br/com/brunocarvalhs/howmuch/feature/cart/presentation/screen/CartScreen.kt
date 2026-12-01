@@ -91,6 +91,10 @@ private data class CartSummary(
     val groupedProducts: Map<String, List<Product>>
 )
 
+/** Tipos de conteúdo da lista do carrinho: deixam o Compose reaproveitar slots entre itens do mesmo tipo. */
+private const val CONTENT_TYPE_CATEGORY_HEADER = "category_header"
+private const val CONTENT_TYPE_PRODUCT = "product"
+
 @OptIn(
     ExperimentalLayoutApi::class,
     ExperimentalMaterial3Api::class,
@@ -333,7 +337,7 @@ internal fun CartScreen(
                     val isCollapsed = cartSummary.isCategorized && category in collapsedCategories
 
                     if (cartSummary.isCategorized) {
-                        item(key = "header_$category") {
+                        item(key = "header_$category", contentType = CONTENT_TYPE_CATEGORY_HEADER) {
                             CestouCategoryHeader(
                                 category = category,
                                 expanded = !isCollapsed,
@@ -350,7 +354,11 @@ internal fun CartScreen(
 
                     if (isCollapsed) return@forEach
 
-                    itemsIndexed(products, key = { _, product -> product.id }) { index, product ->
+                    itemsIndexed(
+                        items = products,
+                        key = { _, product -> product.id },
+                        contentType = { _, _ -> CONTENT_TYPE_PRODUCT },
+                    ) { index, product ->
                         // Attribution avatar only makes sense once there's more than one member
                         // to attribute to (spec IAA-01 AC6), and only once the product actually
                         // has history to show — a legacy product with none renders like a
