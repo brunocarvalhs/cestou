@@ -108,6 +108,7 @@ fun AiHistoryScreen(
                     items(
                         items = state.sessions,
                         key = { it.id },
+                        contentType = { "chat_session" },
                     ) { session ->
                         ChatSessionCard(
                             session = session,

@@ -20,7 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -81,7 +81,7 @@ fun CestouCategoryHeader(
             imageVector = Icons.Default.KeyboardArrowDown,
             contentDescription = null,
             tint = CestouTextSecondary,
-            modifier = Modifier.rotate(rotation)
+            modifier = Modifier.graphicsLayer { rotationZ = rotation }
         )
     }
 }

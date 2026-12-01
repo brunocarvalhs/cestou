@@ -254,7 +254,7 @@ private fun LazyGridScope.shoppingListContent(
     intent: ShoppingListIntent
 ) {
     if (uiState.isLoading) {
-        items(LOADING_ITEMS_COUNT) {
+        items(LOADING_ITEMS_COUNT, contentType = { "shopping_loading" }) {
             ShoppingItemLoading()
         }
     } else if (uiState.filteredList.isEmpty()) {
@@ -270,7 +270,11 @@ private fun LazyGridScope.shoppingListItems(
     uiState: ShoppingListUiState,
     intent: ShoppingListIntent
 ) {
-    items(uiState.filteredList, key = { it.id }) { shopping ->
+    items(
+        items = uiState.filteredList,
+        key = { it.id },
+        contentType = { "shopping_item" },
+    ) { shopping ->
         ShoppingListItemWrapper(shopping, uiState, intent)
     }
 }

@@ -17,7 +17,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.unit.IntSize
 
@@ -58,9 +61,7 @@ fun DragAndDropContainer(
                             translationX = offset.x.minus(targetSize.width / 2)
                             translationY = offset.y.minus(targetSize.height / 2)
                         }
-                        .onGloballyPositioned {
-                            targetSize = it.size
-                        }
+                        .onSizeChanged { targetSize = it }
                 ) {
                     state.draggableComposable?.invoke()
                 }
@@ -75,20 +76,22 @@ fun <T> DragTarget(
     dataToDrop: T,
     content: @Composable (() -> Unit)
 ) {
-    var currentPosition by remember { mutableStateOf(Offset.Zero) }
+    /**
+     * Guarda as coordenadas sem `MutableState`: a posição só é lida no início do arraste, então não
+     * há por que escrever estado (e invalidar snapshot) a cada passada de layout ou rolagem da lista.
+     */
+    val coordinatesHolder = remember { LayoutCoordinatesHolder() }
     val currentState = LocalDragTargetInfo.current
 
     Box(
         modifier = modifier
-            .onGloballyPositioned {
-                currentPosition = it.positionInWindow()
-            }
+            .onPlaced { coordinatesHolder.coordinates = it }
             .pointerInput(Unit) {
                 detectDragGesturesAfterLongPress(
                     onDragStart = { offset ->
                         currentState.dataToDrop = dataToDrop
                         currentState.isDragging = true
-                        currentState.dragPosition = currentPosition + offset
+                        currentState.dragPosition = coordinatesHolder.positionInWindow() + offset
                         currentState.draggableComposable = content
                     },
                     onDrag = { change, dragAmount ->
@@ -137,6 +140,13 @@ fun DropTarget(
             }
         }
     }
+}
+
+private class LayoutCoordinatesHolder {
+    var coordinates: LayoutCoordinates? = null
+
+    fun positionInWindow(): Offset =
+        coordinates?.takeIf { it.isAttached }?.positionInWindow() ?: Offset.Zero
 }
 
 private fun androidx.compose.ui.layout.LayoutCoordinates.boundsInWindow(): androidx.compose.ui.geometry.Rect {
