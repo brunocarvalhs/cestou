@@ -9,16 +9,18 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
@@ -83,24 +85,29 @@ fun <T> DragTarget(
     val coordinatesHolder = remember { LayoutCoordinatesHolder() }
     val currentState = LocalDragTargetInfo.current
 
+    /** `pointerInput(Unit)` não reinicia: sem isso, um item atualizado arrastaria o dado antigo. */
+    val currentDataToDrop by rememberUpdatedState(dataToDrop)
+    val currentContent by rememberUpdatedState(content)
+
     Box(
         modifier = modifier
             .onPlaced { coordinatesHolder.coordinates = it }
             .pointerInput(Unit) {
                 detectDragGesturesAfterLongPress(
                     onDragStart = { offset ->
-                        currentState.dataToDrop = dataToDrop
-                        currentState.isDragging = true
+                        currentState.dataToDrop = currentDataToDrop
+                        currentState.dragOffset = Offset.Zero
                         currentState.dragPosition = coordinatesHolder.positionInWindow() + offset
-                        currentState.draggableComposable = content
+                        currentState.draggableComposable = currentContent
+                        currentState.isDragging = true
                     },
                     onDrag = { change, dragAmount ->
                         change.consume()
                         currentState.dragOffset += Offset(dragAmount.x, dragAmount.y)
                     },
                     onDragEnd = {
+                        /** Mantém o `dragOffset`: o DropTarget lê o ponto de soltura depois do fim. */
                         currentState.isDragging = false
-                        currentState.dragOffset = Offset.Zero
                     },
                     onDragCancel = {
                         currentState.isDragging = false
@@ -120,33 +127,48 @@ fun DropTarget(
     content: @Composable (BoxScope.(isHovered: Boolean, data: Any?) -> Unit)
 ) {
     val dragInfo = LocalDragTargetInfo.current
-    val dragPosition = dragInfo.dragPosition + dragInfo.dragOffset
-    var isHovered by remember { mutableStateOf(false) }
+    val coordinatesHolder = remember { LayoutCoordinatesHolder() }
+    val currentOnDataDropped by rememberUpdatedState(onDataDropped)
 
-    Box(
-        modifier = modifier.onGloballyPositioned {
-            val rect = it.boundsInWindow()
-            isHovered = dragInfo.isDragging && rect.contains(dragPosition)
-        }
-    ) {
-        content(isHovered, if (isHovered) dragInfo.dataToDrop else null)
-
-        // Handle drop
-        LaunchedEffect(dragInfo.isDragging) {
-            if (!dragInfo.isDragging && isHovered) {
-                dragInfo.dataToDrop?.let {
-                    onDataDropped(it)
-                }
-            }
+    /**
+     * A posição do arraste é lida aqui dentro, não no corpo do composable: o destino só recompõe
+     * quando entra ou sai do hover, e não a cada frame do arraste.
+     */
+    val isHovered by remember(dragInfo) {
+        computedStateOf {
+            dragInfo.isDragging && coordinatesHolder.contains(dragInfo.currentPosition())
         }
     }
+
+    /**
+     * O drop é decidido pelo ponto de soltura, na transição arrastando → solto, em vez de depender
+     * de um `isHovered` que pode ser recalculado antes deste efeito rodar.
+     */
+    LaunchedEffect(dragInfo) {
+        var wasDragging = false
+        snapshotFlow { dragInfo.isDragging }.collect { dragging ->
+            if (wasDragging && !dragging && coordinatesHolder.contains(dragInfo.currentPosition())) {
+                dragInfo.dataToDrop?.let { currentOnDataDropped(it) }
+            }
+            wasDragging = dragging
+        }
+    }
+
+    Box(modifier = modifier.onPlaced { coordinatesHolder.coordinates = it }) {
+        content(isHovered, if (isHovered) dragInfo.dataToDrop else null)
+    }
 }
+
+private fun DragTargetInfo.currentPosition(): Offset = dragPosition + dragOffset
 
 private class LayoutCoordinatesHolder {
     var coordinates: LayoutCoordinates? = null
 
     fun positionInWindow(): Offset =
         coordinates?.takeIf { it.isAttached }?.positionInWindow() ?: Offset.Zero
+
+    fun contains(point: Offset): Boolean =
+        coordinates?.takeIf { it.isAttached }?.boundsInWindow()?.contains(point) == true
 }
 
 private fun androidx.compose.ui.layout.LayoutCoordinates.boundsInWindow(): androidx.compose.ui.geometry.Rect {
