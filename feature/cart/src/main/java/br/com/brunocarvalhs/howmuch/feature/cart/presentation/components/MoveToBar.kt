@@ -79,11 +79,7 @@ internal fun MoveToBar(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     contentPadding = PaddingValues(horizontal = 8.dp)
                 ) {
-                    items(
-                        items = shoppings,
-                        key = { it.id },
-                        contentType = { "move_target" },
-                    ) { shopping ->
+                    items(shoppings) { shopping ->
                         DropTarget(
                             onDataDropped = { data -> onMove(data, shopping.id) }
                         ) { isHovered, _ ->
