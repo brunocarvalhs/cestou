@@ -45,7 +45,7 @@ internal fun CartDetailHeader(
     onBack: () -> Unit = {},
     scrollBehavior: TopAppBarScrollBehavior? = null,
     footer: @Composable () -> Unit = {},
-    actions: @Composable (RowScope.() -> Unit) = {}
+    actions: @Composable RowScope.() -> Unit = {}
 ) {
     Column(modifier = modifier) {
         LargeTopAppBar(
