@@ -70,7 +70,6 @@ import br.com.brunocarvalhs.howmuch.core.theme.CestouTheme
 import br.com.brunocarvalhs.howmuch.core.theme.PreviewCestouScreens
 import br.com.brunocarvalhs.howmuch.core.ui.components.CestouEmptyState
 import br.com.brunocarvalhs.howmuch.core.ui.components.CestouLockedBanner
-import br.com.brunocarvalhs.howmuch.core.ui.dragdrop.DragAndDropContainer
 import br.com.brunocarvalhs.howmuch.core.ui.extensions.CurrencyFormatter
 import br.com.brunocarvalhs.howmuch.core.ui.extensions.matchesSearch
 import br.com.brunocarvalhs.howmuch.core.ui.extensions.rememberCurrencyFormatter
@@ -102,6 +101,9 @@ private data class CartSummary(
     /** Already ordered by SortProductsUseCase (stable: checking an item never moves it). */
     val products: List<Product>
 )
+
+/** Tipo de conteúdo dos produtos na lista do carrinho: deixa o Compose reaproveitar os slots entre eles. */
+private const val CONTENT_TYPE_PRODUCT = "product"
 
 @OptIn(
     ExperimentalLayoutApi::class,
@@ -219,224 +221,226 @@ internal fun CartScreen(
     /** Scrolling the list collapses the big header into a bar with just the list name. */
     val headerScrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
-    DragAndDropContainer {
-        Scaffold(
-            modifier = Modifier.nestedScroll(headerScrollBehavior.nestedScrollConnection),
-            topBar = {
-                CartDetailHeader(
-                    scrollBehavior = headerScrollBehavior,
-                    title = uiState.shopping?.title
-                        ?: stringResource(R.string.shopping_list_default_title),
-                    description = uiState.shopping?.description.orEmpty(),
-                    emoji = uiState.shopping?.emoji,
-                    onBack = onBack,
-                    actions = {
-                        if (uiState.products.isNotEmpty()) {
-                            IconButton(
-                                onClick = { if (isSearchOpen) closeSearch() else isSearchOpen = true },
-                                modifier = Modifier.testTag("cart_search_button")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Search,
-                                    contentDescription = stringResource(R.string.cart_search_hint)
-                                )
+    Scaffold(
+        modifier = Modifier.nestedScroll(headerScrollBehavior.nestedScrollConnection),
+        topBar = {
+            CartDetailHeader(
+                scrollBehavior = headerScrollBehavior,
+                title = uiState.shopping?.title
+                    ?: stringResource(R.string.shopping_list_default_title),
+                description = uiState.shopping?.description.orEmpty(),
+                emoji = uiState.shopping?.emoji,
+                onBack = onBack,
+                actions = {
+                    if (uiState.products.isNotEmpty()) {
+                        IconButton(
+                            onClick = { if (isSearchOpen) closeSearch() else isSearchOpen = true },
+                            modifier = Modifier.testTag("cart_search_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Search,
+                                contentDescription = stringResource(R.string.cart_search_hint)
+                            )
+                        }
+                    }
+                    IconButton(
+                        onClick = {
+                            intent.onShareShopping()
+                        },
+                        modifier = Modifier.testTag("cart_share_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Share,
+                            contentDescription = stringResource(
+                                br.com.brunocarvalhs.howmuch.core.ui.R.string.action_share
+                            )
+                        )
+                    }
+                    IconButton(
+                        onClick = {
+                            isUiVisible = true
+                        },
+                        modifier = Modifier.testTag("cart_more_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.MoreVert,
+                            contentDescription = stringResource(
+                                br.com.brunocarvalhs.howmuch.core.ui.R.string.content_description_more_options
+                            )
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = isUiVisible,
+                        onDismissRequest = { isUiVisible = false },
+                        modifier = Modifier.exposeTestTags()
+                    ) {
+                        DropdownMenuItem(
+                            text = {
+                                Text(text = stringResource(R.string.shopping_list_edit_list_title))
+                            },
+                            modifier = Modifier.testTag("cart_menu_edit"),
+                            onClick = {
+                                isUiVisible = false
+                                onEditShopping()
                             }
-                        }
-                        IconButton(
-                            onClick = {
-                                intent.onShareShopping()
-                            },
-                            modifier = Modifier.testTag("cart_share_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Share,
-                                contentDescription = stringResource(
-                                    br.com.brunocarvalhs.howmuch.core.ui.R.string.action_share
-                                )
-                            )
-                        }
-                        IconButton(
-                            onClick = {
-                                isUiVisible = true
-                            },
-                            modifier = Modifier.testTag("cart_more_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.MoreVert,
-                                contentDescription = stringResource(
-                                    br.com.brunocarvalhs.howmuch.core.ui.R.string.content_description_more_options
-                                )
-                            )
-                        }
-                        DropdownMenu(
-                            expanded = isUiVisible,
-                            onDismissRequest = { isUiVisible = false },
-                            modifier = Modifier.exposeTestTags()
-                        ) {
+                        )
+                        if (uiState.isTrashEnabled) {
                             DropdownMenuItem(
-                                text = {
-                                    Text(text = stringResource(R.string.shopping_list_edit_list_title))
-                                },
-                                modifier = Modifier.testTag("cart_menu_edit"),
+                                text = { Text(text = stringResource(R.string.cart_trash_title)) },
+                                modifier = Modifier.testTag("cart_menu_trash"),
                                 onClick = {
                                     isUiVisible = false
-                                    onEditShopping()
+                                    intent.onOpenTrash()
                                 }
                             )
-                            if (uiState.isTrashEnabled) {
-                                DropdownMenuItem(
-                                    text = { Text(text = stringResource(R.string.cart_trash_title)) },
-                                    modifier = Modifier.testTag("cart_menu_trash"),
-                                    onClick = {
-                                        isUiVisible = false
-                                        intent.onOpenTrash()
-                                    }
-                                )
-                            }
-                            if (!isLocked) {
-                                DropdownMenuItem(
-                                    text = { Text(text = stringResource(R.string.shopping_list_menu_clear_purchased)) },
-                                    modifier = Modifier.testTag("cart_menu_clear_purchased"),
-                                    onClick = { intent.onClearPurchased() }
-                                )
-                            } else {
-                                DropdownMenuItem(
-                                    text = { Text(text = stringResource(R.string.shopping_list_menu_clear_purchased)) },
-                                    modifier = Modifier.testTag("cart_menu_clear_purchased"),
-                                    onClick = { intent.onClearPurchased() }
-                                )
-                            }
                         }
-                    }
-                )
-            },
-            bottomBar = {
-                Column {
-                    AnimatedVisibility(visible = !isLocked && !isExpanded) {
-                        CartBottomBar(
-                            currencyFormatter = currencyFormatter,
-                            totalAmount = cartSummary.totalAmount,
-                            onFinished = { intent.onToggleFinishPurchaseSheet() },
-                            onAdd = { intent.onToggleProductPicker() }
-                        )
+                        if (!isLocked) {
+                            DropdownMenuItem(
+                                text = { Text(text = stringResource(R.string.shopping_list_menu_clear_purchased)) },
+                                modifier = Modifier.testTag("cart_menu_clear_purchased"),
+                                onClick = { intent.onClearPurchased() }
+                            )
+                        } else {
+                            DropdownMenuItem(
+                                text = { Text(text = stringResource(R.string.shopping_list_menu_clear_purchased)) },
+                                modifier = Modifier.testTag("cart_menu_clear_purchased"),
+                                onClick = { intent.onClearPurchased() }
+                            )
+                        }
                     }
                 }
-            },
-            snackbarHost = {
-                // The AI-chat FAB lives outside Scaffold's floatingActionButton slot (it's
-                // manually placed in the content Box below), so Scaffold can't auto-avoid it —
-                // push the snackbar up above the FAB's footprint instead of narrowing it.
-                SnackbarHost(
-                    hostState = snackbarHostState,
-                    modifier = Modifier.padding(bottom = 88.dp)
-                ) { data -> UndoAwareSnackbar(data, actionTestTag = "cart_snackbar_undo_button") }
-            },
-            contentWindowInsets = WindowInsets(0, 0, 0, 0)
-        ) { paddingValues ->
-            // CartBottomBar (when visible) already applies its own navigationBarsPadding; only
-            // add it here when that bar is absent (locked/expanded layout), otherwise the list
-            // and FAB would get double bottom clearance.
-            val contentModifier = if (isLocked || isExpanded) {
-                Modifier
-                    .padding(paddingValues)
-                    .navigationBarsPadding()
-            } else {
-                Modifier.padding(paddingValues)
-            }
-            Box(modifier = contentModifier) {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(top = 16.dp, bottom = LIST_BOTTOM_PADDING),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    if (isLocked) {
-                        item {
-                            CestouLockedBanner()
-                        }
-                    }
-
-                    val hasBudget = uiState.listBudgetProgress?.ratio != null || uiState.monthProgress?.ratio != null
-                    if (uiState.products.isNotEmpty() || hasBudget) {
-                        item(key = "summary") {
-                            CartSummaryCard(
-                                purchasedCount = cartSummary.purchasedCount,
-                                totalCount = uiState.products.size,
-                                listProgress = uiState.listBudgetProgress,
-                                monthProgress = uiState.monthProgress,
-                                modifier = Modifier.padding(bottom = 8.dp)
-                            )
-                        }
-                    }
-                    if (uiState.products.isEmpty()) {
-                        item {
-                            CestouEmptyState()
-                        }
-                    }
-
-                    if (isSearchOpen) {
-                        item(key = "search") {
-                            CartSearchField(
-                                query = searchQuery,
-                                onQueryChange = { searchQuery = it },
-                                onClose = closeSearch,
-                                modifier = Modifier.padding(bottom = 8.dp)
-                            )
-                        }
-                    }
-
-                    if (visibleProducts.isEmpty() && searchQuery.isNotBlank()) {
-                        item(key = "search_empty") {
-                            Text(
-                                text = stringResource(R.string.cart_search_empty, searchQuery.trim()),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(24.dp)
-                                    .testTag("cart_search_empty")
-                            )
-                        }
-                    }
-
-                    items(visibleProducts, key = { it.id }) { product ->
-                        // Attribution avatar only makes sense once there's more than one member
-                        // to attribute to (spec IAA-01 AC6), and only once the product actually
-                        // has history to show — a legacy product with none renders like a
-                        // single-member list instead of a clickable "no history yet" avatar
-                        // (design.md Error Handling Strategy).
-                        val showAttribution = (uiState.shopping?.users?.size ?: 0) > 1 &&
-                            product.lastActivity != null
-                        ProductListItem(
-                            product = product,
-                            enabled = !isLocked,
-                            onDelete = { intent.onDeleteProduct(product) },
-                            onEdit = { intent.onEditProduct(product) },
-                            onTogglePurchased = { intent.onTogglePurchased(product, it) },
-                            showAttribution = showAttribution,
-                            attributionProfile = if (showAttribution) {
-                                uiState.memberProfiles[product.lastActivity?.userId]
-                            } else {
-                                null
-                            },
-                            onShowHistory = { intent.onShowProductHistory(product) }
-                        )
-                    }
-                }
-
-                FloatingActionButton(
-                    onClick = onOpenAiChat,
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(16.dp)
-                        .testTag("cart_ai_fab")
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.AutoAwesome,
-                        contentDescription = stringResource(
-                            br.com.brunocarvalhs.howmuch.core.ui.R.string.content_description_ai_icon
-                        )
+            )
+        },
+        bottomBar = {
+            Column {
+                AnimatedVisibility(visible = !isLocked && !isExpanded) {
+                    CartBottomBar(
+                        currencyFormatter = currencyFormatter,
+                        totalAmount = cartSummary.totalAmount,
+                        onFinished = { intent.onToggleFinishPurchaseSheet() },
+                        onAdd = { intent.onToggleProductPicker() }
                     )
                 }
+            }
+        },
+        snackbarHost = {
+            // The AI-chat FAB lives outside Scaffold's floatingActionButton slot (it's
+            // manually placed in the content Box below), so Scaffold can't auto-avoid it —
+            // push the snackbar up above the FAB's footprint instead of narrowing it.
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier.padding(bottom = 88.dp)
+            ) { data -> UndoAwareSnackbar(data, actionTestTag = "cart_snackbar_undo_button") }
+        },
+        contentWindowInsets = WindowInsets(0, 0, 0, 0)
+    ) { paddingValues ->
+        // CartBottomBar (when visible) already applies its own navigationBarsPadding; only
+        // add it here when that bar is absent (locked/expanded layout), otherwise the list
+        // and FAB would get double bottom clearance.
+        val contentModifier = if (isLocked || isExpanded) {
+            Modifier
+                .padding(paddingValues)
+                .navigationBarsPadding()
+        } else {
+            Modifier.padding(paddingValues)
+        }
+        Box(modifier = contentModifier) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(top = 16.dp, bottom = LIST_BOTTOM_PADDING),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (isLocked) {
+                    item {
+                        CestouLockedBanner()
+                    }
+                }
+
+                val hasBudget = uiState.listBudgetProgress?.ratio != null || uiState.monthProgress?.ratio != null
+                if (uiState.products.isNotEmpty() || hasBudget) {
+                    item(key = "summary") {
+                        CartSummaryCard(
+                            purchasedCount = cartSummary.purchasedCount,
+                            totalCount = uiState.products.size,
+                            listProgress = uiState.listBudgetProgress,
+                            monthProgress = uiState.monthProgress,
+                            modifier = Modifier.padding(bottom = 8.dp)
+                        )
+                    }
+                }
+                if (uiState.products.isEmpty()) {
+                    item {
+                        CestouEmptyState()
+                    }
+                }
+
+                if (isSearchOpen) {
+                    item(key = "search") {
+                        CartSearchField(
+                            query = searchQuery,
+                            onQueryChange = { searchQuery = it },
+                            onClose = closeSearch,
+                            modifier = Modifier.padding(bottom = 8.dp)
+                        )
+                    }
+                }
+
+                if (visibleProducts.isEmpty() && searchQuery.isNotBlank()) {
+                    item(key = "search_empty") {
+                        Text(
+                            text = stringResource(R.string.cart_search_empty, searchQuery.trim()),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(24.dp)
+                                .testTag("cart_search_empty")
+                        )
+                    }
+                }
+
+                items(
+                    items = visibleProducts,
+                    key = { it.id },
+                    contentType = { CONTENT_TYPE_PRODUCT },
+                ) { product ->
+                    // Attribution avatar only makes sense once there's more than one member
+                    // to attribute to (spec IAA-01 AC6), and only once the product actually
+                    // has history to show — a legacy product with none renders like a
+                    // single-member list instead of a clickable "no history yet" avatar
+                    // (design.md Error Handling Strategy).
+                    val showAttribution = (uiState.shopping?.users?.size ?: 0) > 1 &&
+                        product.lastActivity != null
+                    ProductListItem(
+                        product = product,
+                        enabled = !isLocked,
+                        onDelete = { intent.onDeleteProduct(product) },
+                        onEdit = { intent.onEditProduct(product) },
+                        onTogglePurchased = { intent.onTogglePurchased(product, it) },
+                        showAttribution = showAttribution,
+                        attributionProfile = if (showAttribution) {
+                            uiState.memberProfiles[product.lastActivity?.userId]
+                        } else {
+                            null
+                        },
+                        onShowHistory = { intent.onShowProductHistory(product) }
+                    )
+                }
+            }
+
+            FloatingActionButton(
+                onClick = onOpenAiChat,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(16.dp)
+                    .testTag("cart_ai_fab")
+            ) {
+                Icon(
+                    imageVector = Icons.Default.AutoAwesome,
+                    contentDescription = stringResource(
+                        br.com.brunocarvalhs.howmuch.core.ui.R.string.content_description_ai_icon
+                    )
+                )
             }
         }
     }

@@ -72,7 +72,6 @@
     <string name="shopping_list_default_title">Product List</string>
     <string name="shopping_list_members_collaborating">%d members collaborating</string>
     <string name="shopping_list_menu_clear_purchased">Clear purchased</string>
-    <string name="shopping_list_move_to">Move to...</string>
     <string name="shopping_list_finish_title">Finish Purchase</string>
     <string name="shopping_list_finish_description">Enter the total amount paid and the purchase location.</string>
     <string name="shopping_list_label_total_value">Total Amount</string>

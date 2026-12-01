@@ -101,7 +101,11 @@ internal fun TrashContent(
             )
 
             else -> LazyColumn(modifier = Modifier.testTag("trash_list")) {
-                itemsIndexed(items, key = { _, item -> "${item.product.id}_${item.deletedAt}" }) { index, item ->
+                itemsIndexed(
+                    items = items,
+                    key = { _, item -> "${item.product.id}_${item.deletedAt}" },
+                    contentType = { _, _ -> "trash_item" },
+                ) { index, item ->
                     TrashRow(
                         item = item,
                         profile = item.deletedBy?.let(memberProfiles::get),

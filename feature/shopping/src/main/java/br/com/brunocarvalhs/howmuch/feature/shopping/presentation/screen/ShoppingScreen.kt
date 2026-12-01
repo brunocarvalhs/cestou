@@ -59,7 +59,6 @@ import br.com.brunocarvalhs.howmuch.core.domain.model.Shopping
 import br.com.brunocarvalhs.howmuch.core.theme.CestouTheme
 import br.com.brunocarvalhs.howmuch.core.theme.PreviewCestouScreens
 import br.com.brunocarvalhs.howmuch.core.ui.components.CestouModalBottomSheet
-import br.com.brunocarvalhs.howmuch.core.ui.dragdrop.DragAndDropContainer
 import br.com.brunocarvalhs.howmuch.core.ui.utils.StableList
 import br.com.brunocarvalhs.howmuch.feature.shopping.R
 import br.com.brunocarvalhs.howmuch.feature.shopping.presentation.components.common.ShoppingEmptyState
@@ -136,111 +135,109 @@ internal fun ShoppingScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    DragAndDropContainer {
-        Scaffold(
-            topBar = {
-                TopAppBar(
-                    title = {
-                        Text(
-                            text = stringResource(br.com.brunocarvalhs.howmuch.core.ui.R.string.app_name),
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
-                    },
-                    actions = {
-                        IconButton(onClick = intent.onShowJoinDialog, modifier = Modifier.testTag("home_join_button")) {
-                            Icon(
-                                imageVector = Icons.Default.QrCodeScanner,
-                                contentDescription = stringResource(
-                                    R.string.shopping_management_button_join
-                                ),
-                                tint = MaterialTheme.colorScheme.onBackground
-                            )
-                        }
-                        NotificationBellButton(
-                            unreadCount = uiState.unreadNotifications,
-                            onClick = intent.onNotificationsClick
-                        )
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        text = stringResource(br.com.brunocarvalhs.howmuch.core.ui.R.string.app_name),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onBackground
                     )
-                )
-            },
-            floatingActionButton = {
-                FloatingActionButton(onClick = intent.onCreate, modifier = Modifier.testTag("home_create_fab")) {
-                    Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = stringResource(
-                            R.string.shopping_management_content_description_create_list
+                },
+                actions = {
+                    IconButton(onClick = intent.onShowJoinDialog, modifier = Modifier.testTag("home_join_button")) {
+                        Icon(
+                            imageVector = Icons.Default.QrCodeScanner,
+                            contentDescription = stringResource(
+                                R.string.shopping_management_button_join
+                            ),
+                            tint = MaterialTheme.colorScheme.onBackground
                         )
-                    )
-                }
-            },
-            snackbarHost = {
-                SnackbarHost(snackbarHostState) { data ->
-                    UndoAwareSnackbar(data, actionTestTag = "shopping_snackbar_undo_button")
-                }
-            },
-            containerColor = MaterialTheme.colorScheme.background,
-            contentWindowInsets = WindowInsets(0, 0, 0, 0)
-        ) { padding ->
-            Column(
-                modifier = modifier
-                    .fillMaxSize()
-                    .padding(padding)
-            ) {
-                ShoppingSearchBar(
-                    query = uiState.searchQuery,
-                    onQueryChange = intent.onQueryChange,
-                    onOpenAiChat = intent.onOpenAiChat,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-                )
-
-                ShoppingFilterChips(
-                    selectedFilter = uiState.selectedFilter,
-                    onFilterSelected = intent.onFilter,
-                    modifier = Modifier.padding(bottom = 8.dp)
-                )
-
-                uiState.monthlyGoalProgress?.let { progress ->
-                    MonthlyGoalCard(
-                        progress = progress,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-                    )
-                }
-
-                PullToRefreshBox(
-                    isRefreshing = uiState.isLoading,
-                    onRefresh = { intent.onFetchAll() },
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    LazyVerticalGrid(
-                        columns = GridCells.Fixed(1),
-                        state = listState,
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(bottom = 16.dp)
-                    ) {
-                        shoppingListContent(uiState, intent)
                     }
+                    NotificationBellButton(
+                        unreadCount = uiState.unreadNotifications,
+                        onClick = intent.onNotificationsClick
+                    )
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background
+                )
+            )
+        },
+        floatingActionButton = {
+            FloatingActionButton(onClick = intent.onCreate, modifier = Modifier.testTag("home_create_fab")) {
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = stringResource(
+                        R.string.shopping_management_content_description_create_list
+                    )
+                )
+            }
+        },
+        snackbarHost = {
+            SnackbarHost(snackbarHostState) { data ->
+                UndoAwareSnackbar(data, actionTestTag = "shopping_snackbar_undo_button")
+            }
+        },
+        containerColor = MaterialTheme.colorScheme.background,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0)
+    ) { padding ->
+        Column(
+            modifier = modifier
+                .fillMaxSize()
+                .padding(padding)
+        ) {
+            ShoppingSearchBar(
+                query = uiState.searchQuery,
+                onQueryChange = intent.onQueryChange,
+                onOpenAiChat = intent.onOpenAiChat,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+            )
+
+            ShoppingFilterChips(
+                selectedFilter = uiState.selectedFilter,
+                onFilterSelected = intent.onFilter,
+                modifier = Modifier.padding(bottom = 8.dp)
+            )
+
+            uiState.monthlyGoalProgress?.let { progress ->
+                MonthlyGoalCard(
+                    progress = progress,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                )
+            }
+
+            PullToRefreshBox(
+                isRefreshing = uiState.isLoading,
+                onRefresh = { intent.onFetchAll() },
+                modifier = Modifier.fillMaxSize()
+            ) {
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(1),
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(bottom = 16.dp)
+                ) {
+                    shoppingListContent(uiState, intent)
                 }
             }
         }
+    }
 
-        if (uiState.isCreateSheetVisible) {
-            CestouModalBottomSheet(
-                onDismissRequest = { intent.onShowCreateSheet(false) },
-                sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
-            ) {
-                CreateShoppingContent(
-                    onConfirm = { title, description, emoji, budget ->
-                        intent.onCreateConfirmed(title, description, emoji, budget)
-                    },
-                    onCancel = { intent.onShowCreateSheet(false) }
-                )
-            }
+    if (uiState.isCreateSheetVisible) {
+        CestouModalBottomSheet(
+            onDismissRequest = { intent.onShowCreateSheet(false) },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+        ) {
+            CreateShoppingContent(
+                onConfirm = { title, description, emoji, budget ->
+                    intent.onCreateConfirmed(title, description, emoji, budget)
+                },
+                onCancel = { intent.onShowCreateSheet(false) }
+            )
         }
     }
 }
@@ -250,7 +247,7 @@ private fun LazyGridScope.shoppingListContent(
     intent: ShoppingListIntent
 ) {
     if (uiState.isLoading) {
-        items(LOADING_ITEMS_COUNT) {
+        items(LOADING_ITEMS_COUNT, contentType = { "shopping_loading" }) {
             ShoppingItemLoading()
         }
     } else if (uiState.filteredList.isEmpty()) {
@@ -266,7 +263,11 @@ private fun LazyGridScope.shoppingListItems(
     uiState: ShoppingListUiState,
     intent: ShoppingListIntent
 ) {
-    items(uiState.filteredList, key = { it.id }) { shopping ->
+    items(
+        items = uiState.filteredList,
+        key = { it.id },
+        contentType = { "shopping_item" },
+    ) { shopping ->
         ShoppingListItemWrapper(shopping, uiState, intent)
     }
 }
