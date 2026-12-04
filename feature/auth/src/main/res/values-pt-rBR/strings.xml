@@ -4,7 +4,6 @@
     <string name="welcome_brand_name" translatable="false">Cestou</string>
     <string name="welcome_logo_content_description">Logotipo do Cestou</string>
     <string name="welcome_title">Bem-vindo(a) ao Cestou</string>
-    <string name="welcome_description">A maneira mais inteligente de organizar suas compras e economizar de verdade.</string>
     <string name="welcome_footer">Versão %1$s • Feito com ❤️ no Brasil</string>
     <string name="welcome_select_language">Selecionar idioma</string>
     <string name="welcome_agree_and_continue">Concordar e continuar</string>
@@ -108,7 +107,6 @@
     <string name="wear_pair_code_title">Verifique seu celular</string>
     <string name="wear_pair_code_body">Confirme que o código é o mesmo nos dois dispositivos.</string>
     <string name="wear_pair_confirm">Parear</string>
-    <string name="wear_pair_waiting_phone">Aguardando o celular…</string>
     <string name="wear_pair_syncing">Sincronizando sua conta…</string>
     <string name="wear_pair_error_title">Não foi possível vincular o relógio</string>
     <string name="wear_pair_retry">Tentar novamente</string>

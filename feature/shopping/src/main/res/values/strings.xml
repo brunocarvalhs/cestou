@@ -1,13 +1,8 @@
 <resources>
     <!-- Feature: Shopping Management -->
-    <string name="shopping_management_lists_title">Shopping lists</string>
     <string name="shopping_management_notifications_title">Notifications</string>
-    <string name="shopping_management_section_recent">Recently created</string>
     <string name="shopping_management_content_description_create_list">Create list</string>
     <string name="shopping_management_search_placeholder">Search lists&#8230;</string>
-    <string name="shopping_management_summary_spent">Total Spent</string>
-    <string name="shopping_management_summary_budget">Budget: %s</string>
-    <string name="shopping_management_summary_finished_lists">finished lists</string>
     <string name="shopping_management_empty_title">No list found</string>
     <string name="shopping_management_empty_description">Create a new shopping list or try searching for another term.</string>
     <string name="shopping_management_new_list_title">New List</string>
@@ -49,28 +44,17 @@
     <string name="shopping_management_error_only_owner_edit">Only the owner can edit this list</string>
     <string name="shopping_management_error_create">Could not create the list. Please try again.</string>
 
-
     <string name="shopping_management_error_join">Error joining list</string>
     <string name="shopping_management_token_copy">Copy</string>
-
-    <string name="shopping_management_share_chooser_title">Share list</string>
 
     <string name="shopping_list_copy_suffix">(Copy)</string>
     <string name="shopping_list_new_title">New List</string>
     <string name="shopping_list_new_description">Default shopping list</string>
 
     <string name="action_duplicate">Duplicate</string>
-    <string name="action_reopen">Reopen</string>
-    <string name="action_add_favorite">Add to Favorites</string>
-    <string name="action_remove_favorite">Remove from Favorites</string>
-
-    <string name="shopping_status_finished">Finished</string>
-    <string name="shopping_status_in_progress">In Progress</string>
-    <string name="shopping_status_new">New</string>
 
     <string name="shopping_list_updated">List updated!</string>
     <string name="shopping_list_default_title">Product List</string>
-    <string name="shopping_list_members_collaborating">%d members collaborating</string>
     <string name="shopping_list_menu_clear_purchased">Clear purchased</string>
     <string name="shopping_list_finish_title">Finish Purchase</string>
     <string name="shopping_list_finish_description">Enter the total amount paid and the purchase location.</string>
@@ -84,31 +68,16 @@
     <string name="shopping_list_edit_title">Edit Product</string>
     <string name="shopping_list_label_product_name">Product Name</string>
     <string name="shopping_list_label_category">Category</string>
-    <string name="shopping_list_label_unit">Unit</string>
     <string name="shopping_list_save_changes">Save Changes</string>
     <string name="shopping_list_locked_title">Finished List</string>
     <string name="shopping_list_locked_description">This list is locked for changes.</string>
-    <string name="shopping_list_summary_over_budget">Limit Exceeded!</string>
-    <string name="shopping_list_summary_in_cart">In Cart</string>
-    <string name="shopping_list_summary_total">Total: %s</string>
-    <string name="shopping_list_summary_items_count">%1$d of %2$d</string>
-    <string name="shopping_list_summary_items_in_cart">items in cart</string>
     <string name="shopping_list_empty_title">Your list is empty</string>
     <string name="shopping_list_empty_description">Add products or ask the AI for help!</string>
 
-
-
-    <string name="state_description_in_cart">In cart</string>
-    <string name="state_description_not_in_cart">Not in cart</string>
-    <string name="shopping_summary_total_spent_month">TOTAL SPENT THIS MONTH</string>
-    <string name="shopping_summary_saved">+%1$s saved</string>
-    <string name="shopping_welcome_back">Welcome back,</string>
     <string name="shopping_notifications_content_description">Notifications</string>
     <string name="shopping_qr_code_content_description">QR Code</string>
-    <string name="shopping_wear_my_lists">My Lists</string>
     <string name="shopping_wear_no_lists">No lists found</string>
     <string name="shopping_wear_budget">Budget: %1$s</string>
-    <string name="shopping_wear_products">Products</string>
     <string name="shopping_wear_no_products">No products</string>
     <string name="shopping_wear_total">Total</string>
     <string name="shopping_wear_remaining">%1$s left</string>

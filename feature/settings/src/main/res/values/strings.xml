@@ -1,6 +1,5 @@
 <resources>
     <!-- Feature: Settings -->
-    <string name="settings_title">Settings</string>
     <string name="settings_section_general">General</string>
     <string name="settings_section_ai">AI</string>
     <string name="settings_section_shopping">Shopping</string>
@@ -67,8 +66,6 @@
 
     <string name="settings_placeholder_soon">Feature for %s coming soon</string>
 
-    <string name="settings_title_ai">AI</string>
-    <string name="settings_title_data">Data</string>
     <string name="settings_ai_header">Artificial Intelligence Settings</string>
     <string name="settings_ai_label_model">AI Model</string>
     <string name="settings_ai_label_creativity">Creativity (Temperature): %1$.1f</string>
@@ -83,8 +80,6 @@
     <string name="settings_ai_placeholder_custom_api_key">Enter your API key (sk-…</string>
     <string name="settings_ai_byok_key_required_error">Enter your API key, or switch to another level</string>
     <string name="settings_ai_pro_badge">PRO</string>
-    <string name="settings_ai_upgrade_prompt">Upgrade to Pro to unlock specific models and custom API keys.</string>
-    <string name="settings_ai_button_upgrade">Upgrade to Pro</string>
     <string name="settings_data_analytics">Usage data</string>
     <string name="settings_data_analytics_hint">Helps us understand how the app is used to improve it. Turn off to stop sending usage data.</string>
     <string name="settings_data_clear_cache">Clear cache</string>

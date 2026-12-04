@@ -16,8 +16,6 @@ private data class TestPayload(val id: String, val quantity: Int)
 class NavTypeSerializerTest {
 
     private val navType = navTypeSerializer<TestPayload>()
-    private val nullableNavType = navTypeSerializerNullable<TestPayload>()
-    private val listNavType = navTypeListSerializer<TestPayload>()
 
     @Test
     fun `put encodes the value as JSON into the bundle`() {
@@ -58,26 +56,5 @@ class NavTypeSerializerTest {
         val serialized = navType.serializeAsValue(TestPayload("p1", 2))
 
         assertEquals(TestPayload("p1", 2), navType.parseValue(serialized))
-    }
-
-    @Test
-    fun `nullable navType round-trips a null value as the literal string null`() {
-        assertEquals("null", nullableNavType.serializeAsValue(null))
-        assertNull(nullableNavType.parseValue("null"))
-    }
-
-    @Test
-    fun `nullable navType round-trips a non-null value`() {
-        val serialized = nullableNavType.serializeAsValue(TestPayload("p1", 2))
-
-        assertEquals(TestPayload("p1", 2), nullableNavType.parseValue(serialized))
-    }
-
-    @Test
-    fun `list navType round-trips a list of values`() {
-        val payloads = listOf(TestPayload("p1", 1), TestPayload("p2", 2))
-        val serialized = listNavType.serializeAsValue(payloads)
-
-        assertEquals(payloads, listNavType.parseValue(serialized))
     }
 }

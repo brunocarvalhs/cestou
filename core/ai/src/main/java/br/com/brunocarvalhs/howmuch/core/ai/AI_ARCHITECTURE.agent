@@ -25,9 +25,9 @@ Este Agente foi projetado para ser um "Shopping Assistant" que opera sobre o dom
 
 ### Como adicionar uma nova ferramenta (Tool)
 1. Crie um UseCase que estenda `AgentActionUseCase`.
-2. Use a anotação `@AiAction` para descrever o que a ferramenta faz (isso é o "manual" para a IA).
-3. Use a anotação `@AiParam` para definir os dados que a IA deve extrair do usuário.
-4. O registro é automático no `AgentRegistry` via injeção de dependência.
+2. Anote a classe com `@AiAgentAction(id, description)` para descrever o que a ferramenta faz (isso é o "manual" para a IA).
+3. Anote a classe com `@AiAgentParameter` (repetível) para cada dado que a IA deve extrair do usuário.
+4. Ligue a classe ao `Set<AgentActionUseCase<*>>` com `@Binds @IntoSet` no módulo Hilt da feature (ex.: `ShoppingAgentModule`); o `AgentRegistry` monta o registro a partir desse `Set`.
 
 ### Como dar "visão" a uma nova tela
 Faça o `UiState` da tela implementar `AiAgentContext` e retorne um mapa com IDs relevantes:
