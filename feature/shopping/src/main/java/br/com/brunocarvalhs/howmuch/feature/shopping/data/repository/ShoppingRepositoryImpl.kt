@@ -158,7 +158,8 @@ class ShoppingRepositoryImpl @Inject constructor(
                 ) ?: throw IllegalStateException("Failed to delete share code $code")
             }
         }
-        networkService.deleteDocumentWithSubCollections("$ENDPOINT/${shopping.id}", "products")
+        /** `trash` (sdd-062) goes too: rules only allow members to read it, so leftovers would be orphaned. */
+        networkService.deleteDocumentWithSubCollections("$ENDPOINT/${shopping.id}", "products", "trash")
     }
 
     override suspend fun join(shoppingId: String, userId: String): Unit = withContext(ioDispatcher) {

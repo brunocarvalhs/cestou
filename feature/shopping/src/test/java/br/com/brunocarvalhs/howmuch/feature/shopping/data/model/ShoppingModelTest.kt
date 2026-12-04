@@ -37,7 +37,6 @@ class ShoppingModelTest {
         roles = mapOf("user-1" to "OWNER"),
         createdAt = 123456789L,
         isFavorite = true,
-        isCategorized = false,
         shortCode = "ABC123",
         budget = 500.0,
         position = 1
@@ -83,6 +82,17 @@ class ShoppingModelTest {
         val decoded = json.decodeFromString(ShoppingModel.serializer(), legacy)
 
         assertEquals(null, decoded.finishedAt)
+    }
+
+    @Test
+    fun `lists saved with the removed isCategorized field still decode and stop writing it`() {
+        val legacy = """{"id":"1","title":"t","description":"d","price":1.0,"status":"NEW",""" +
+            """"users":["u"],"roles":{},"isCategorized":true}"""
+
+        val decoded = json.decodeFromString(ShoppingModel.serializer(), legacy)
+
+        assertEquals("1", decoded.id)
+        assertEquals(false, decoded.toMap().containsKey("isCategorized"))
     }
 
     private companion object {

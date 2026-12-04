@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -17,15 +18,19 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -45,13 +50,25 @@ internal fun ConfirmItemContent(
     onConfirm: (Double?, Double) -> Unit
 ) {
     val currencyFormatter = rememberCurrencyFormatter()
+
+    /** Empty when there is no price yet, so the user types it straight away instead of erasing "0,00". */
     var price by remember {
         mutableStateOf(
-            value = ((product.price ?: 0.0) * CURRENCY_DIVISOR).toLong().toString()
+            value = product.price?.takeIf { it > 0.0 }?.let { (it * CURRENCY_DIVISOR).toLong().toString() }.orEmpty()
         )
     }
     var quantity by remember { mutableStateOf(product.quantity.formatQuantity()) }
     val visualTransformation = rememberCurrencyVisualTransformation()
+    val priceFocus = remember { FocusRequester() }
+    val quantityFocus = remember { FocusRequester() }
+    val confirm = {
+        val finalPrice = price.toDoubleOrNull()?.div(CURRENCY_DIVISOR) ?: product.price
+        val finalQuantity = quantity.toDoubleOrNull() ?: product.quantity
+        onConfirm(finalPrice, finalQuantity)
+    }
+
+    /** The sheet opens on the price with the keyboard up: it is what the user came here to type. */
+    LaunchedEffect(Unit) { priceFocus.requestFocus() }
 
     Column(
         modifier = Modifier
@@ -88,8 +105,16 @@ internal fun ConfirmItemContent(
                 },
                 label = { Text(stringResource(R.string.shopping_list_label_unit_price)) },
                 prefix = { Text(currencyFormatter.currency?.symbol ?: "R$") },
-                modifier = Modifier.weight(1f).testTag("confirm_item_price_field"),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                modifier = Modifier
+                    .weight(1f)
+                    .focusRequester(priceFocus)
+                    .testTag("confirm_item_price_field"),
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.NumberPassword,
+                    imeAction = ImeAction.Next
+                ),
+                keyboardActions = KeyboardActions(onNext = { quantityFocus.requestFocus() }),
                 visualTransformation = visualTransformation,
                 shape = RoundedCornerShape(12.dp)
             )
@@ -98,8 +123,13 @@ internal fun ConfirmItemContent(
                 value = quantity,
                 onValueChange = { quantity = it },
                 label = { Text(stringResource(R.string.shopping_list_label_quantity)) },
-                modifier = Modifier.weight(QUANTITY_FIELD_WEIGHT).testTag("confirm_item_quantity_field"),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier
+                    .weight(QUANTITY_FIELD_WEIGHT)
+                    .focusRequester(quantityFocus)
+                    .testTag("confirm_item_quantity_field"),
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { confirm() }),
                 shape = RoundedCornerShape(12.dp)
             )
         }
@@ -107,11 +137,7 @@ internal fun ConfirmItemContent(
         Spacer(modifier = Modifier.height(32.dp))
 
         Button(
-            onClick = {
-                val finalPrice = price.toDoubleOrNull()?.div(CURRENCY_DIVISOR) ?: product.price
-                val finalQuantity = quantity.toDoubleOrNull() ?: product.quantity
-                onConfirm(finalPrice, finalQuantity)
-            },
+            onClick = confirm,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(56.dp)

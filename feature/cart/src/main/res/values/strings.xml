@@ -1,10 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="action_confirm">Confirm</string>
-    <string name="cart_ai_input_placeholder">Message Cestou…</string>
-    <string name="cart_ai_voice_input">Voice input</string>
-    <string name="cart_assistant_status">Online • AI active</string>
-    <string name="cart_assistant_title">Cestou Assistant</string>
     <string name="cart_checkout">Checkout</string>
     <string name="cart_error_finish_purchase">Could not finish the purchase. Please try again.</string>
     <string name="cart_item_delete_description">Delete item</string>
@@ -30,7 +26,6 @@
     <string name="shopping_list_label_total_value">Total Amount</string>
     <string name="shopping_list_label_unit_price">Unit Price</string>
     <string name="shopping_list_menu_clear_purchased">Clear purchased</string>
-    <string name="shopping_list_move_to">Move to...</string>
     <string name="shopping_list_placeholder_establishment">Ex: Supermarket X</string>
     <string name="shopping_list_save_changes">Save Changes</string>
     <string name="shopping_list_updated">List updated!</string>
@@ -38,4 +33,25 @@
     <string name="cart_budget_alert_list_exceeded">This list went over its budget</string>
     <string name="cart_budget_alert_month_warning">You are close to this month\'s goal</string>
     <string name="cart_budget_alert_month_exceeded">This purchase goes over this month\'s goal</string>
+
+    <!-- sdd-062: undo + trash -->
+    <string name="cart_snackbar_item_removed">%1$s removed</string>
+    <string name="cart_snackbar_undo">Undo</string>
+    <string name="cart_trash_title">Trash</string>
+    <string name="cart_trash_subtitle">Items removed from this list</string>
+    <string name="cart_trash_empty">No items were removed from this list.</string>
+    <string name="cart_trash_item">%1$s × %2$s</string>
+    <string name="cart_trash_removed_by">Removed by %1$s</string>
+    <string name="cart_trash_restore">Restore</string>
+    <string name="cart_trash_restore_description">Restore %1$s</string>
+    <string name="cart_trash_restore_error">Could not restore the item. Try again.</string>
+    <string name="cart_search_hint">Search the list</string>
+    <string name="cart_search_empty">No item matches “%1$s”</string>
+    <string name="cart_search_clear">Clear search</string>
+    <string name="cart_item_quantity_unit_price">%1$s × %2$s</string>
+    <plurals name="cart_progress_items">
+        <item quantity="one">%1$d of %2$d item</item>
+        <item quantity="other">%1$d of %2$d items</item>
+    </plurals>
+    <string name="cart_item_edit_description">Edit item</string>
 </resources>

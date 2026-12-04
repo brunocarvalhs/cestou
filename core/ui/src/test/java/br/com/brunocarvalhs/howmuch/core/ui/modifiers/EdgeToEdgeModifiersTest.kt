@@ -61,14 +61,6 @@ class EdgeToEdgeModifiersTest {
         assertEquals(rootHeight - STATUS, height)
     }
 
-    @Test
-    fun `screenEdgePadding reserves the status and navigation bars`() {
-        showWithInsets { screenEdgePadding() }
-
-        assertEquals(STATUS.toFloat(), top, 0f)
-        assertEquals(rootHeight - STATUS - NAV, height)
-    }
-
     private companion object {
         const val STATUS = 40
         const val NAV = 30

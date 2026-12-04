@@ -15,3 +15,9 @@ name: Delete leftover maestro-* lists
                 id: home_menu_delete
             - waitForAnimationToEnd:
                 timeout: 3000
+            # Com o Desfazer (sdd-062) a exclusão só é gravada quando o snackbar some, e o texto dele
+            # traz o nome da lista; esperar evita que a próxima passada mire no snackbar.
+            - extendedWaitUntil:
+                notVisible:
+                  id: shopping_snackbar_undo_button
+                timeout: 8000

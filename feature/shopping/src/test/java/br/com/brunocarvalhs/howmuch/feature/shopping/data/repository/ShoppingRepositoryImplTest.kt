@@ -170,12 +170,16 @@ class ShoppingRepositoryImplTest {
         coEvery { networkService.make<Any>(any(), any(), any()) } answers {
             val request = firstArg<NetworkService.NetworkRequest>()
             requests += request
-            if (request.method == NetworkService.Method.GET) listOf(DocumentId("p1")) else deleteResult
+            when {
+                request.method != NetworkService.Method.GET -> deleteResult
+                request.endpoint.endsWith("/trash") -> listOf(DocumentId("t1"))
+                else -> listOf(DocumentId("p1"))
+            }
         }
     }
 
     @Test
-    fun `delete removes products before the list document`() = runTest {
+    fun `delete removes products and the trash before the list document`() = runTest {
         val requests = mutableListOf<NetworkService.NetworkRequest>()
         stubDelete(requests, true)
 
@@ -185,6 +189,8 @@ class ShoppingRepositoryImplTest {
             listOf(
                 "shopping/s1/products" to NetworkService.Method.GET,
                 "shopping/s1/products/p1" to NetworkService.Method.DELETE,
+                "shopping/s1/trash" to NetworkService.Method.GET,
+                "shopping/s1/trash/t1" to NetworkService.Method.DELETE,
                 "shopping/s1" to NetworkService.Method.DELETE
             ),
             requests.map { it.endpoint to it.method }
@@ -245,7 +251,7 @@ class ShoppingRepositoryImplTest {
             when {
                 request.method != NetworkService.Method.GET -> true
                 request.endpoint.startsWith("shortCodes/") -> index
-                request.endpoint.endsWith("/products") -> emptyList<DocumentId>()
+                request.endpoint.endsWith("/products") || request.endpoint.endsWith("/trash") -> emptyList<DocumentId>()
                 else -> legacy
             }
         }
@@ -308,6 +314,7 @@ class ShoppingRepositoryImplTest {
                 "shortCodes/ABC123" to NetworkService.Method.GET,
                 "shortCodes/ABC123" to NetworkService.Method.DELETE,
                 "shopping/s1/products" to NetworkService.Method.GET,
+                "shopping/s1/trash" to NetworkService.Method.GET,
                 "shopping/s1" to NetworkService.Method.DELETE
             ),
             requests.map { it.endpoint to it.method }

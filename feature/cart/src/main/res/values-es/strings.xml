@@ -1,10 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="action_confirm">Confirmar</string>
-    <string name="cart_ai_input_placeholder">Mensaje para Cestou…</string>
-    <string name="cart_ai_voice_input">Entrada de voz</string>
-    <string name="cart_assistant_status">En línea • IA activa</string>
-    <string name="cart_assistant_title">Asistente Cestou</string>
     <string name="cart_checkout">Finalizar</string>
     <string name="cart_error_finish_purchase">No se pudo finalizar la compra. Inténtalo de nuevo.</string>
     <string name="cart_item_delete_description">Eliminar artículo</string>
@@ -30,7 +26,6 @@
     <string name="shopping_list_label_total_value">Monto Total</string>
     <string name="shopping_list_label_unit_price">Precio Unitario</string>
     <string name="shopping_list_menu_clear_purchased">Limpar comprados</string>
-    <string name="shopping_list_move_to">Mover a&#8230;</string>
     <string name="shopping_list_placeholder_establishment">Ej: Supermercado X</string>
     <string name="shopping_list_save_changes">Guardar Cambios</string>
     <string name="shopping_list_updated">¡Lista actualizada!</string>
@@ -38,4 +33,25 @@
     <string name="cart_budget_alert_list_exceeded">Esta lista superó su presupuesto</string>
     <string name="cart_budget_alert_month_warning">Estás cerca de la meta del mes</string>
     <string name="cart_budget_alert_month_exceeded">Esta compra supera la meta del mes</string>
+
+    <!-- sdd-062: undo + trash -->
+    <string name="cart_snackbar_item_removed">%1$s eliminado</string>
+    <string name="cart_snackbar_undo">Deshacer</string>
+    <string name="cart_trash_title">Papelera</string>
+    <string name="cart_trash_subtitle">Artículos eliminados de esta lista</string>
+    <string name="cart_trash_empty">No se eliminó ningún artículo de esta lista.</string>
+    <string name="cart_trash_item">%1$s × %2$s</string>
+    <string name="cart_trash_removed_by">Eliminado por %1$s</string>
+    <string name="cart_trash_restore">Recuperar</string>
+    <string name="cart_trash_restore_description">Recuperar %1$s</string>
+    <string name="cart_trash_restore_error">No se pudo recuperar el artículo. Inténtalo de nuevo.</string>
+    <string name="cart_search_hint">Buscar en la lista</string>
+    <string name="cart_search_empty">Ningún producto con “%1$s”</string>
+    <string name="cart_search_clear">Borrar búsqueda</string>
+    <string name="cart_item_quantity_unit_price">%1$s × %2$s</string>
+    <plurals name="cart_progress_items">
+        <item quantity="one">%1$d de %2$d producto</item>
+        <item quantity="other">%1$d de %2$d productos</item>
+    </plurals>
+    <string name="cart_item_edit_description">Editar producto</string>
 </resources>

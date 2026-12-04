@@ -1,7 +1,9 @@
 package br.com.brunocarvalhs.howmuch.feature.cart.presentation.screen
 
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.test.core.app.ApplicationProvider
@@ -109,61 +111,62 @@ class CartScreenTest {
     }
 
     @Test
-    fun `groups products under category headers when the list is categorized`() {
-        val product = Product(id = "p1", name = "Arroz", quantity = 1.0, category = "Mercearia")
+    fun `shows every product in one flat list without category headers`() {
+        val products = listOf(
+            Product(id = "p1", name = "Arroz", quantity = 1.0, category = "Mercearia"),
+            Product(id = "p2", name = "Banana", quantity = 1.0, category = "Hortifruti")
+        )
 
         composeTestRule.setContent {
             CestouTheme {
                 CartScreen(
-                    uiState = CartUiState(
-                        shopping = shopping.copy(isCategorized = true),
-                        products = StableList(listOf(product))
-                    ),
-                    intent = CartIntent()
-                )
-            }
-        }
-
-        composeTestRule.onNodeWithText(categoryHeaderText("Mercearia")).assertExists()
-    }
-
-    @Test
-    fun `hides category headers when the user disabled categorization for this list`() {
-        // Regression: CartScreen used to group by category unconditionally, ignoring
-        // Shopping.isCategorized entirely, so turning the "Categorizar" switch off in the
-        // edit dialog had no visible effect on this screen.
-        val product = Product(id = "p1", name = "Arroz", quantity = 1.0, category = "Mercearia")
-
-        composeTestRule.setContent {
-            CestouTheme {
-                CartScreen(
-                    uiState = CartUiState(
-                        shopping = shopping.copy(isCategorized = false),
-                        products = StableList(listOf(product))
-                    ),
+                    uiState = CartUiState(shopping = shopping, products = StableList(products)),
                     intent = CartIntent()
                 )
             }
         }
 
         composeTestRule.onNodeWithText(categoryHeaderText("Mercearia")).assertDoesNotExist()
-        // The product itself must still render — disabling categorization must not drop items.
+        composeTestRule.onNodeWithText(categoryHeaderText("Hortifruti")).assertDoesNotExist()
         composeTestRule.onNodeWithText("Arroz").assertExists()
+        composeTestRule.onNodeWithText("Banana").assertExists()
     }
 
     @Test
-    fun `defaults to categorized when no shopping is loaded yet`() {
-        val product = Product(id = "p1", name = "Arroz", quantity = 1.0, category = "Mercearia")
+    fun `a product without a photo shows the initial of its name`() {
+        val product = Product(id = "p1", name = "arroz", quantity = 1.0)
 
         composeTestRule.setContent {
             CestouTheme {
                 CartScreen(
-                    uiState = CartUiState(shopping = null, products = StableList(listOf(product))),
+                    uiState = CartUiState(shopping = shopping, products = StableList(listOf(product))),
                     intent = CartIntent()
                 )
             }
         }
 
-        composeTestRule.onNodeWithText(categoryHeaderText("Mercearia")).assertExists()
+        composeTestRule.onNodeWithTag("cart_product_initial", useUnmergedTree = true).assertTextEquals("A")
+        composeTestRule.onNodeWithTag("cart_product_thumbnail", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a product with a catalog photo shows the thumbnail instead of the initial`() {
+        val product = Product(
+            id = "p1",
+            name = "Arroz",
+            quantity = 1.0,
+            imageUrl = "https://images.openfoodfacts.org/images/products/789/front_pt.200.jpg"
+        )
+
+        composeTestRule.setContent {
+            CestouTheme {
+                CartScreen(
+                    uiState = CartUiState(shopping = shopping, products = StableList(listOf(product))),
+                    intent = CartIntent()
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithTag("cart_product_thumbnail", useUnmergedTree = true).assertExists()
     }
 }

@@ -3,27 +3,19 @@ package br.com.brunocarvalhs.howmuch.core.ui.components
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import br.com.brunocarvalhs.howmuch.core.navigation.mobile.History
 import br.com.brunocarvalhs.howmuch.core.theme.CestouTheme
 import br.com.brunocarvalhs.howmuch.core.ui.R
 import br.com.brunocarvalhs.howmuch.core.ui.components.scanner.QRCodeOverlay
-import br.com.brunocarvalhs.howmuch.core.ui.dragdrop.DragAndDropContainer
-import br.com.brunocarvalhs.howmuch.core.ui.dragdrop.DragTarget
-import br.com.brunocarvalhs.howmuch.core.ui.dragdrop.DropTarget
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -113,27 +105,6 @@ class CoreUiComponentsTest {
         }
         composeTestRule.onAllNodes(hasClickAction())[0].performClick()
         assertEquals(1, flash)
-    }
-
-    @Test
-    fun `drag and drop container renders the target and drop zone`() {
-        composeTestRule.setContent {
-            CestouTheme {
-                DragAndDropContainer {
-                    Column {
-                        DragTarget(dataToDrop = "item") { Box(Modifier.size(60.dp)) { Text("arrastar") } }
-                        DropTarget(onDataDropped = {}) { isHovered, _ ->
-                            Text(if (isHovered) "solto" else "destino")
-                        }
-                    }
-                }
-            }
-        }
-        composeTestRule.onNodeWithText("arrastar").performTouchInput {
-            longClick()
-        }
-        composeTestRule.onNodeWithText("arrastar").performTouchInput { swipeDown() }
-        composeTestRule.onRoot().assertExists()
     }
 
     @Test

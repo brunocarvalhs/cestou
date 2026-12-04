@@ -13,7 +13,6 @@ data class Shopping(
     val roles: Map<String, String>,
     val createdAt: Long = System.currentTimeMillis(),
     val isFavorite: Boolean = false,
-    val isCategorized: Boolean = true,
     val shortCode: String? = null,
     val budget: Double? = null,
     val position: Int = 0,

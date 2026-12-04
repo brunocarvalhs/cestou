@@ -13,6 +13,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -24,6 +25,7 @@ import br.com.brunocarvalhs.howmuch.core.domain.model.UserProfile
 import br.com.brunocarvalhs.howmuch.core.theme.CestouTheme
 import br.com.brunocarvalhs.howmuch.core.ui.components.UserAvatar
 import br.com.brunocarvalhs.howmuch.feature.cart.R
+import java.text.DateFormat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -40,7 +42,10 @@ internal fun ProductHistoryContent(
     memberProfiles: Map<String, UserProfile>,
     modifier: Modifier = Modifier
 ) {
-    val orderedHistory = history.sortedBy { it.timestamp }
+    val orderedHistory = remember(history) { history.sortedBy { it.timestamp } }
+
+    /** Um formatador para a lista inteira, em vez de um `SimpleDateFormat` novo a cada linha. */
+    val timeFormat = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
 
     Column(
         modifier = modifier
@@ -62,10 +67,14 @@ internal fun ProductHistoryContent(
             )
         } else {
             LazyColumn {
-                itemsIndexed(orderedHistory) { index, entry ->
+                itemsIndexed(
+                    items = orderedHistory,
+                    contentType = { _, _ -> "history_entry" },
+                ) { index, entry ->
                     ProductHistoryRow(
                         entry = entry,
-                        profile = memberProfiles[entry.userId]
+                        profile = memberProfiles[entry.userId],
+                        timeFormat = timeFormat
                     )
                     if (index < orderedHistory.lastIndex) {
                         HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
@@ -78,7 +87,7 @@ internal fun ProductHistoryContent(
 }
 
 @Composable
-private fun ProductHistoryRow(entry: ProductActivity, profile: UserProfile?) {
+private fun ProductHistoryRow(entry: ProductActivity, profile: UserProfile?, timeFormat: DateFormat) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -101,7 +110,7 @@ private fun ProductHistoryRow(entry: ProductActivity, profile: UserProfile?) {
         }
 
         Text(
-            text = formatHistoryTime(entry.timestamp),
+            text = timeFormat.format(Date(entry.timestamp)),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -113,9 +122,6 @@ private fun ProductActivity.Action.labelRes(): Int = when (this) {
     ProductActivity.Action.EDITED -> R.string.shopping_list_history_action_edited
     ProductActivity.Action.PURCHASED -> R.string.shopping_list_history_action_purchased
 }
-
-private fun formatHistoryTime(timestamp: Long): String =
-    SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(timestamp))
 
 private const val PREVIEW_BASE_TIMESTAMP = 1_700_000_000_000L
 
