@@ -118,8 +118,8 @@ class CameraComponentsTest {
     fun `the framing guide draws in both shapes and highlighted`() {
         composeTestRule.setContent {
             CestouTheme {
-                PriceTagScannerCanvas(aspect = GUIDE_ASPECT_PHOTO)
-                PriceTagScannerCanvas(aspect = GUIDE_ASPECT_BARCODE, highlighted = true)
+                PriceTagScannerCanvas(aspect = { GUIDE_ASPECT_PHOTO })
+                PriceTagScannerCanvas(aspect = { GUIDE_ASPECT_BARCODE }, highlighted = true)
             }
         }
 
