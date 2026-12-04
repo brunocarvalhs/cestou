@@ -120,7 +120,7 @@ internal fun ProductAnalysisConfirmation(
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            items(items = visible, key = { it.id }) { product ->
+            items(items = visible, key = { it.id }, contentType = { "analysis_item" }) { product ->
                 AnalysisResultItem(
                     product = product,
                     onUpdate = onUpdateItem,

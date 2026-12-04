@@ -1,7 +1,6 @@
 <resources>
     <string name="ai_chat_input_label">Mensaje</string>
     <string name="ai_chat_settings_content_description">Configuración</string>
-    <string name="ai_chat_keyboard_content_description">Mostrar teclado</string>
     <string name="ai_chat_upgrade_banner">Ya usaste tu mensaje gratis. Suscríbete a Cestou Pro para seguir chateando.</string>
     <string name="ai_chat_error_network">No pude conectarme a internet ahora. Verifica tu conexión e intenta de nuevo en un momento.</string>
     <string name="ai_chat_error_generic">No pude entender o procesar tu pedido ahora. ¿Podrías intentar reformular el mensaje?</string>
@@ -13,9 +12,7 @@
     <string name="ai_chat_history_empty">No se encontraron conversaciones</string>
     <string name="ai_chat_history_new_chat">Nueva conversación</string>
     <string name="ai_chat_history_delete_content_description">Eliminar conversación</string>
-    <string name="ai_chat_voice_permission_required">Permiso de micrófono requerido para grabación de voz.</string>
     <string name="ai_chat_voice_not_supported">Reconocimiento de voz no soportado en este dispositivo.</string>
-    <string name="ai_chat_voice_listening">Escuchando…</string>
     <string name="ai_chat_vote_up">Buena respuesta</string>
     <string name="ai_chat_vote_down">Mala respuesta</string>
     <string name="ai_chat_vote_reason_title">¿Qué salió mal?</string>

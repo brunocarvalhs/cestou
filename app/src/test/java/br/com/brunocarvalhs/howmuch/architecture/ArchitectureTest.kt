@@ -229,7 +229,7 @@ class ArchitectureTest {
         val CORE_LAYERS = setOf(
             "annotation", "base", "budget", "cloud", "components", "contract", "di", "entity",
             "exception", "extensions", "functions", "initializer", "mobile", "model", "modifiers", "network",
-            "prompt", "registry", "repository", "retry", "security", "service", "services", "usecase",
+            "prompt", "registry", "repository", "security", "service", "services", "usecase",
             "util", "utils", "wear", "wearable",
         )
 

@@ -6,7 +6,6 @@ import androidx.compose.ui.graphics.Color
  * Cestou Brand Colors
  * Following a modern, green-centric palette.
  */
-val CestouDarkGreen = Color(0xFF1B3D2F)
 val CestouBrightGreen = Color(0xFF16A34A)
 val CestouSoftGreen = Color(0xFFF0FDF4)
 val CestouDeepGreen = Color(0xFF064E3B)
@@ -36,13 +35,3 @@ val Success = Color(0xFF22C55E)
 val Error = Color(0xFFEF4444)
 val Warning = Color(0xFFF59E0B)
 val Info = Color(0xFF3B82F6)
-
-// Legacy compatibility (to be removed after full migration)
-val CestouGreenPrimary = CestouBrightGreen
-val CestouGreenSecondary = CestouSoftGreen
-val CestouOrangePrimary = CestouOrange
-val CestouOrangeSecondary = CestouSoftOrange
-val CestouGreenDarkPrimary = CestouBrightGreen
-val CestouGreenDarkSecondary = CestouDeepGreen
-val CestouOrangeDarkPrimary = CestouOrange
-val CestouOrangeDarkSecondary = Color(0xFF7C2D12)

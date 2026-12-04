@@ -28,12 +28,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
@@ -46,7 +48,9 @@ import br.com.brunocarvalhs.howmuch.core.common.util.InviteLink
 import br.com.brunocarvalhs.howmuch.core.ui.components.CestouModalBottomSheet
 import br.com.brunocarvalhs.howmuch.core.ui.utils.QrCodeGenerator
 import br.com.brunocarvalhs.howmuch.feature.shopping.R
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private const val QR_CODE_SIZE_PX = 512
 
@@ -63,7 +67,12 @@ fun QrCodeBottomSheet(
     // The QR encodes the full invite link, not the bare token: a phone's default camera app
     // reads a bare token as plain text with no way to route it to this app. The short code
     // shown/copied below stays the raw token for manual entry (JoinListContent).
-    val qrCodeBitmap = remember(token) { QrCodeGenerator.generate(InviteLink.build(token), QR_CODE_SIZE_PX) }
+    /** Gerado fora da thread principal: o sheet abre na hora, com o indicador de progresso no lugar do QR. */
+    val qrCodeBitmap by produceState<ImageBitmap?>(initialValue = null, token) {
+        value = withContext(Dispatchers.Default) {
+            QrCodeGenerator.generate(InviteLink.build(token), QR_CODE_SIZE_PX)?.asImageBitmap()
+        }
+    }
 
     CestouModalBottomSheet(
         onDismissRequest = onDismissRequest,
@@ -105,9 +114,10 @@ fun QrCodeBottomSheet(
                     .padding(16.dp),
                 contentAlignment = Alignment.Center
             ) {
-                if (qrCodeBitmap != null) {
+                val bitmap = qrCodeBitmap
+                if (bitmap != null) {
                     Image(
-                        bitmap = qrCodeBitmap.asImageBitmap(),
+                        bitmap = bitmap,
                         contentDescription = stringResource(R.string.shopping_qr_code_content_description),
                         modifier = Modifier.fillMaxSize()
                     )

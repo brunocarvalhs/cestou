@@ -168,7 +168,7 @@ internal fun CameraCaptureView(
             label = "cameraGuideAspect"
         )
         PriceTagScannerCanvas(
-            aspect = guideAspect,
+            aspect = { guideAspect },
             topInset = GUIDE_TOP_INSET,
             bottomInset = when {
                 readsBarcode -> GUIDE_BOTTOM_INSET_WITH_MODES + DETECTED_CODE_HEIGHT

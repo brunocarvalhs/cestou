@@ -1,11 +1,8 @@
 package br.com.brunocarvalhs.howmuch.core.navigation
 
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.remember
 import androidx.navigation.NavController
 import androidx.navigation.NavOptionsBuilder
-import androidx.navigation.compose.rememberNavController
 import timber.log.Timber
 
 @Stable
@@ -71,12 +68,5 @@ class Navigator {
             return
         }
         navController.popBackStack()
-    }
-}
-
-@Composable
-fun rememberNavigator(navController: NavController = rememberNavController()): Navigator {
-    return remember(navController) {
-        Navigator().apply { bind(navController) }
     }
 }
