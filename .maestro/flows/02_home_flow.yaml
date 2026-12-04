@@ -71,7 +71,7 @@ tags:
 - tapOn:
     id: bottom_nav_Profile
 - assertVisible:
-    id: profile_sign_out
+    id: profile_subscription_card
 - tapOn:
     id: bottom_nav_ShoppingList
 - assertVisible:

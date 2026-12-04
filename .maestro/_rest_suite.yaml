@@ -1,0 +1,10 @@
+appId: br.com.brunocarvalhs.howmuch
+---
+- runFlow: flows/07_finish_purchase_flow.yaml
+- runFlow: flows/08_ai_chat_flow.yaml
+- runFlow: flows/09_settings_flow.yaml
+- runFlow: flows/10_subscription_flow.yaml
+- runFlow: flows/11_share_flow.yaml
+- runFlow: flows/12_budget_goal_flow.yaml
+- runFlow: flows/13_ai_notification_flow.yaml
+- runFlow: flows/14_sign_out_flow.yaml

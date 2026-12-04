@@ -32,6 +32,6 @@ tags:
       - tapOn:
           id: manage_subscription_back_button
 - assertVisible:
-    id: profile_sign_out
+    id: profile_subscription_card
 - tapOn:
     id: bottom_nav_ShoppingList
