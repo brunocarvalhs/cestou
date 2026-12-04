@@ -38,7 +38,8 @@ class ShoppingCreateUseCase @Inject constructor(
     suspend operator fun invoke(
         title: String? = null,
         description: String? = null,
-        emoji: String = Shopping.DEFAULT_EMOJI
+        emoji: String = Shopping.DEFAULT_EMOJI,
+        budget: Double? = null
     ): Result<Shopping> = runCatching {
         val user = authService.getOrCreateUserId()
         val userId = user.id
@@ -52,7 +53,9 @@ class ShoppingCreateUseCase @Inject constructor(
             users = listOf(userId),
             roles = mapOf(userId to User.Role.OWNER.name),
             shortCode = (1..6).map { (('A'..'Z') + ('0'..'9')).random() }.joinToString(""),
-            emoji = emoji
+            emoji = emoji,
+            /** A zero or negative goal means "no goal", same as clearing it in the edit form. */
+            budget = budget?.takeIf { it > 0.0 }
         )
 
         repository.create(shopping)

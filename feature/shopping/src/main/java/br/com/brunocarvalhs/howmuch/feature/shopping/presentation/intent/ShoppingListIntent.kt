@@ -15,6 +15,8 @@ internal data class ShoppingListIntent(
     val onDuplicate: (Shopping) -> Unit = {},
     val onShare: (Shopping) -> Unit = {},
     val onDelete: (String) -> Unit = {},
+    val onUndoDelete: (String) -> Unit = {},
+    val onCommitDelete: (String) -> Unit = {},
     val onEdit: (Shopping) -> Unit = {},
     val onUpdate: (Shopping) -> Unit = {},
     val onReopen: (Shopping) -> Unit = {},
@@ -22,5 +24,5 @@ internal data class ShoppingListIntent(
     val onNotificationsClick: () -> Unit = {},
     val onMove: (Int, Int) -> Unit = { _, _ -> },
     val onShowCreateSheet: (Boolean) -> Unit = {},
-    val onCreateConfirmed: (String, String, String) -> Unit = { _, _, _ -> }
+    val onCreateConfirmed: (String, String, String, Double?) -> Unit = { _, _, _, _ -> }
 )

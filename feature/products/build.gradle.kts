@@ -14,6 +14,7 @@ dependencies {
     implementation(project(":core:navigation"))
     implementation(project(":core:ai"))
     implementation(project(":core:remote-config"))
+    implementation(project(":core:data"))
 
     implementation(libs.androidx.compose.material3.adaptive)
     implementation(libs.androidx.compose.material3.adaptive.layout)
@@ -28,9 +29,12 @@ dependencies {
     // core/ui/build.gradle.kts (G10-02) - still used here by CameraCaptureView via the
     // transitive `api` exposure from implementation(project(":core:ui")) above.
     implementation(libs.generative.ai)
+    // sdd-062: live retail-barcode reading in the photo flow (core/ui keeps its own QR scanner internal).
+    implementation(libs.google.mlkit.barcode.scanning)
     implementation(libs.mlkit.text.recognition)
 
     implementation(libs.coil.compose)
+    implementation(libs.androidx.datastore.preferences)
 
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.runner)

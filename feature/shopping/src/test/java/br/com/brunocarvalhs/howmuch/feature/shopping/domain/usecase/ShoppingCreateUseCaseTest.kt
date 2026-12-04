@@ -59,6 +59,25 @@ class ShoppingCreateUseCaseTest {
     }
 
     @Test
+    fun `invoke saves the budget goal given at creation`() = runTest {
+        coEvery { authService.getOrCreateUserId() } returns AuthenticatedUser(id = "user-123", email = "test@test.com")
+
+        val result = useCase(title = "Mercado", budget = 450.0)
+
+        assertEquals(450.0, result.getOrNull()?.budget)
+        coVerify { repository.create(match { it.budget == 450.0 }) }
+    }
+
+    @Test
+    fun `invoke treats a zero budget as no goal`() = runTest {
+        coEvery { authService.getOrCreateUserId() } returns AuthenticatedUser(id = "user-123", email = "test@test.com")
+
+        val result = useCase(title = "Mercado", budget = 0.0)
+
+        assertEquals(null, result.getOrNull()?.budget)
+    }
+
+    @Test
     fun `execute creates a shopping list from AI agent arguments`() = runTest {
         val userId = "user-123"
         coEvery { authService.getOrCreateUserId() } returns AuthenticatedUser(id = userId, email = "test@test.com")

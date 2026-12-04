@@ -24,8 +24,7 @@ val LAYOUT_CLASSES = listOf(
     "*.presentation.screen.*",
     "*.presentation.wear.screen.*",
     "*.presentation.components.*",
-    "br.com.brunocarvalhs.howmuch.core.ui.components.*",
-    "br.com.brunocarvalhs.howmuch.core.ui.dragdrop.DragDropUtilsKt*"
+    "br.com.brunocarvalhs.howmuch.core.ui.components.*"
 )
 
 kover {

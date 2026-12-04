@@ -1,5 +1,6 @@
 package br.com.brunocarvalhs.howmuch.feature.shopping.presentation.viewmodel
 
+import androidx.lifecycle.ViewModel
 import br.com.brunocarvalhs.howmuch.core.analytics.contract.AnalyticsTracker
 import br.com.brunocarvalhs.howmuch.core.analytics.model.AnalyticsEvents
 import br.com.brunocarvalhs.howmuch.core.analytics.model.AnalyticsParams
@@ -17,6 +18,7 @@ import br.com.brunocarvalhs.howmuch.core.navigation.Navigator
 import br.com.brunocarvalhs.howmuch.core.navigation.mobile.AiChat
 import br.com.brunocarvalhs.howmuch.core.navigation.mobile.Notifications
 import br.com.brunocarvalhs.howmuch.core.remoteconfig.contract.FeatureFlagService
+import br.com.brunocarvalhs.howmuch.core.remoteconfig.model.FeatureFlagKeys
 import br.com.brunocarvalhs.howmuch.feature.shopping.domain.usecase.ObserveUnreadNotificationsCountUseCase
 import br.com.brunocarvalhs.howmuch.feature.shopping.domain.usecase.ShoppingCreateUseCase
 import br.com.brunocarvalhs.howmuch.feature.shopping.domain.usecase.ShoppingDeleteUseCase
@@ -25,6 +27,7 @@ import br.com.brunocarvalhs.howmuch.feature.shopping.domain.usecase.ShoppingGetA
 import br.com.brunocarvalhs.howmuch.feature.shopping.domain.usecase.ShoppingGetByIdUseCase
 import br.com.brunocarvalhs.howmuch.feature.shopping.domain.usecase.ShoppingReopenUseCase
 import br.com.brunocarvalhs.howmuch.feature.shopping.domain.usecase.ShoppingUpdateUseCase
+import br.com.brunocarvalhs.howmuch.feature.shopping.presentation.state.PendingListDeletion
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -40,6 +43,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -133,14 +137,32 @@ class ShoppingListViewModelTest {
     }
 
     @Test
-    fun `onCreateConfirmed creates a list and tracks the created event`() = runTest {
-        val created = ownedShopping.copy(id = "new-list")
+    fun `onCreateConfirmed passes the budget and tracks that a goal was set`() = runTest {
+        val created = ownedShopping.copy(id = "new-list", budget = 300.0)
         coEvery {
-            shoppingCreateUseCase.invoke("Title", "Desc", Shopping.DEFAULT_EMOJI)
+            shoppingCreateUseCase.invoke("Title", "Desc", Shopping.DEFAULT_EMOJI, 300.0)
         } returns Result.success(created)
         val vm = viewModel()
 
-        vm.intent.onCreateConfirmed("Title", "Desc", Shopping.DEFAULT_EMOJI)
+        vm.intent.onCreateConfirmed("Title", "Desc", Shopping.DEFAULT_EMOJI, 300.0)
+
+        coVerify {
+            analyticsTracker.trackEvent(
+                AnalyticsEvents.SHOPPING_BUDGET_SET,
+                mapOf("shopping_id" to "new-list", "has_budget" to true)
+            )
+        }
+    }
+
+    @Test
+    fun `onCreateConfirmed creates a list and tracks the created event`() = runTest {
+        val created = ownedShopping.copy(id = "new-list")
+        coEvery {
+            shoppingCreateUseCase.invoke("Title", "Desc", Shopping.DEFAULT_EMOJI, null)
+        } returns Result.success(created)
+        val vm = viewModel()
+
+        vm.intent.onCreateConfirmed("Title", "Desc", Shopping.DEFAULT_EMOJI, null)
 
         coVerify {
             analyticsTracker.trackEvent(AnalyticsEvents.SHOPPING_LIST_CREATED, mapOf("shopping_id" to "new-list"))
@@ -148,7 +170,92 @@ class ShoppingListViewModelTest {
     }
 
     @Test
-    fun `onDelete deletes and tracks the event when the current user is the owner`() = runTest {
+    fun `onDelete by the owner hides the list and asks for the undo snackbar without deleting yet`() = runTest {
+        coEvery { repository.getById("list1") } returns ownedShopping
+        val vm = viewModel(currentUserId = "owner-1")
+
+        vm.intent.onDelete("list1")
+
+        assertEquals(emptyList<Shopping>(), vm.uiState.value.filteredList.items)
+        assertEquals(listOf(PendingListDeletion("list1", "Weekly Groceries")), vm.uiState.value.pendingDeletions.items)
+        coVerify(exactly = 0) { shoppingDeleteUseCase(any()) }
+    }
+
+    @Test
+    fun `successive deletions queue up oldest first and survive in the state`() = runTest {
+        val second = ownedShopping.copy(id = "list2", title = "Churrasco")
+        every { repository.observeAll() } returns flowOf(listOf(ownedShopping, second))
+        coEvery { repository.getById("list1") } returns ownedShopping
+        coEvery { repository.getById("list2") } returns second
+        val vm = viewModel(currentUserId = "owner-1")
+
+        vm.intent.onDelete("list1")
+        vm.intent.onDelete("list2")
+
+        assertEquals(listOf("list1", "list2"), vm.uiState.value.pendingDeletions.map { it.id })
+        assertEquals(emptyList<Shopping>(), vm.uiState.value.filteredList.items)
+    }
+
+    @Test
+    fun `onUndoDelete brings the list back without any write`() = runTest {
+        coEvery { repository.getById("list1") } returns ownedShopping
+        val vm = viewModel(currentUserId = "owner-1")
+        vm.intent.onDelete("list1")
+
+        vm.intent.onUndoDelete("list1")
+
+        assertEquals(listOf(ownedShopping), vm.uiState.value.filteredList.items)
+        assertTrue(vm.uiState.value.pendingDeletions.isEmpty())
+        coVerify(exactly = 0) { shoppingDeleteUseCase(any()) }
+        verify {
+            analyticsTracker.trackEvent(AnalyticsEvents.SHOPPING_LIST_DELETE_UNDONE, mapOf("shopping_id" to "list1"))
+        }
+    }
+
+    @Test
+    fun `onCommitDelete deletes and tracks the event once the snackbar expires`() = runTest {
+        coEvery { repository.getById("list1") } returns ownedShopping
+        coEvery { shoppingDeleteUseCase("list1") } returns Result.success(Unit)
+        val vm = viewModel(currentUserId = "owner-1")
+        vm.intent.onDelete("list1")
+
+        vm.intent.onCommitDelete("list1")
+        vm.intent.onCommitDelete("list1")
+
+        coVerify(exactly = 1) { shoppingDeleteUseCase("list1") }
+        coVerify {
+            analyticsTracker.trackEvent(AnalyticsEvents.SHOPPING_LIST_DELETED, mapOf("shopping_id" to "list1"))
+        }
+    }
+
+    @Test
+    fun `onCommitDelete after an undo does nothing`() = runTest {
+        coEvery { repository.getById("list1") } returns ownedShopping
+        val vm = viewModel(currentUserId = "owner-1")
+        vm.intent.onDelete("list1")
+        vm.intent.onUndoDelete("list1")
+
+        vm.intent.onCommitDelete("list1")
+
+        coVerify(exactly = 0) { shoppingDeleteUseCase(any()) }
+    }
+
+    @Test
+    fun `a failed commit shows the list again with an error`() = runTest {
+        coEvery { repository.getById("list1") } returns ownedShopping
+        coEvery { shoppingDeleteUseCase("list1") } returns Result.failure(IllegalStateException("offline"))
+        val vm = viewModel(currentUserId = "owner-1")
+        vm.intent.onDelete("list1")
+
+        vm.intent.onCommitDelete("list1")
+
+        assertEquals(listOf(ownedShopping), vm.uiState.value.filteredList.items)
+        assertNotNull(vm.uiState.value.error)
+    }
+
+    @Test
+    fun `with the undo toggle off onDelete deletes right away`() = runTest {
+        every { featureFlags.isEnabled(FeatureFlagKeys.UNDO_DELETE_ENABLED, any()) } returns false
         coEvery { repository.getById("list1") } returns ownedShopping
         coEvery { shoppingDeleteUseCase("list1") } returns Result.success(Unit)
         val vm = viewModel(currentUserId = "owner-1")
@@ -159,6 +266,19 @@ class ShoppingListViewModelTest {
         coVerify {
             analyticsTracker.trackEvent(AnalyticsEvents.SHOPPING_LIST_DELETED, mapOf("shopping_id" to "list1"))
         }
+    }
+
+    @Test
+    fun `a pending delete is committed when the view model is cleared`() = runTest {
+        coEvery { repository.getById("list1") } returns ownedShopping
+        coEvery { shoppingDeleteUseCase("list1") } returns Result.success(Unit)
+        val vm = viewModel(currentUserId = "owner-1")
+        vm.intent.onDelete("list1")
+
+        val onCleared = ViewModel::class.java.getDeclaredMethod("onCleared").apply { isAccessible = true }
+        onCleared.invoke(vm)
+
+        coVerify(timeout = CLEARED_COMMIT_TIMEOUT_MILLIS) { shoppingDeleteUseCase("list1") }
     }
 
     @Test
@@ -231,3 +351,5 @@ class ShoppingListViewModelTest {
         }
     }
 }
+
+private const val CLEARED_COMMIT_TIMEOUT_MILLIS = 2_000L

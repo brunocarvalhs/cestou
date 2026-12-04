@@ -12,6 +12,7 @@ internal data class ProductModel(
     val isPurchased: Boolean = false,
     val category: String = "Outros",
     val barcode: String? = null,
+    val imageUrl: String? = null,
     val unit: String = "un",
     val history: List<ProductActivityModel> = emptyList()
 ) {
@@ -24,6 +25,7 @@ internal data class ProductModel(
             "isPurchased" to isPurchased,
             "category" to category,
             "barcode" to barcode,
+            "imageUrl" to imageUrl,
             "unit" to unit,
             "total" to price.orEmpty() * quantity,
             "history" to history.map { it.toMap() }
@@ -40,6 +42,7 @@ internal data class ProductModel(
                 isPurchased = map["isPurchased"] as? Boolean ?: false,
                 category = map["category"] as? String ?: "Outros",
                 barcode = map["barcode"] as? String,
+                imageUrl = map["imageUrl"] as? String,
                 unit = map["unit"] as? String ?: "un",
                 history = (map["history"] as? List<*>)
                     ?.filterIsInstance<Map<String, Any?>>()

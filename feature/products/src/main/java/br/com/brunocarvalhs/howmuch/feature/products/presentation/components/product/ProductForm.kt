@@ -1,9 +1,6 @@
 package br.com.brunocarvalhs.howmuch.feature.products.presentation.components.product
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,10 +13,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHostState
@@ -36,7 +31,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import br.com.brunocarvalhs.howmuch.core.ui.components.CestouButton
-import br.com.brunocarvalhs.howmuch.core.ui.entity.ProductCategory
 import br.com.brunocarvalhs.howmuch.core.ui.extensions.rememberCurrencyFormatter
 import br.com.brunocarvalhs.howmuch.core.ui.extensions.rememberCurrencyVisualTransformation
 import br.com.brunocarvalhs.howmuch.feature.products.R
@@ -58,8 +52,7 @@ internal fun ProductForm(
     intent: ProductFormIntent = ProductFormIntent(),
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     shoppingTitle: String? = null,
-    onNavigateToPhoto: () -> Unit = {},
-    onOpenCategoryPicker: () -> Unit = {}
+    onNavigateToPhoto: () -> Unit = {}
 ) {
     val currencyFormatter = rememberCurrencyFormatter()
     val visualTransformation = rememberCurrencyVisualTransformation()
@@ -105,49 +98,6 @@ internal fun ProductForm(
             enabled = !uiState.isSaving,
             shape = RoundedCornerShape(12.dp)
         )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        val suggestedCategory = remember(uiState.category) { ProductCategory.fromString(uiState.category) }
-        Box(modifier = Modifier.fillMaxWidth()) {
-            OutlinedTextField(
-                value = uiState.category,
-                onValueChange = {},
-                readOnly = true,
-                label = { Text(stringResource(R.string.shopping_list_label_category)) },
-                placeholder = {
-                    Text(stringResource(br.com.brunocarvalhs.howmuch.core.ui.R.string.category_picker_title))
-                },
-                leadingIcon = {
-                    Icon(
-                        imageVector = suggestedCategory.icon,
-                        contentDescription = null,
-                        tint = if (uiState.category.isBlank()) {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        } else {
-                            suggestedCategory.color
-                        }
-                    )
-                },
-                trailingIcon = { Icon(Icons.Default.ArrowDropDown, contentDescription = null) },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !uiState.isSaving,
-                shape = RoundedCornerShape(12.dp)
-            )
-            // OutlinedTextField has no onClick of its own; a transparent overlay is the
-            // standard way to make a read-only field open a picker instead of the keyboard.
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .testTag("product_form_category_picker")
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        enabled = !uiState.isSaving,
-                        onClick = onOpenCategoryPicker
-                    )
-            )
-        }
 
         Spacer(modifier = Modifier.height(16.dp))
 

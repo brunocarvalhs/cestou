@@ -42,7 +42,7 @@ private const val DIALOG_MAX_HEIGHT = 420
 
 /**
  * A single shared category picker for both the Add Product and Edit Product forms (feature/products
- * and feature/cart) — lives in core/ui, alongside [ProductCategory] and [CestouCategoryHeader],
+ * and feature/cart) — lives in core/ui, alongside [ProductCategory],
  * so both features render an identical list/icons/checkmark instead of drifting apart.
  *
  * Rendered as a plain [Dialog], not a bottom sheet: callers can push it as its own navigation-graph

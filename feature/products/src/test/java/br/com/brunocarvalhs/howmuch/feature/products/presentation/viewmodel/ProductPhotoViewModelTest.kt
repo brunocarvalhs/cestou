@@ -14,13 +14,21 @@ import br.com.brunocarvalhs.howmuch.core.domain.model.Product
 import br.com.brunocarvalhs.howmuch.core.domain.model.Shopping
 import br.com.brunocarvalhs.howmuch.core.domain.services.FeedbackPromptRequester
 import br.com.brunocarvalhs.howmuch.core.navigation.navJson
+import br.com.brunocarvalhs.howmuch.core.remoteconfig.contract.FeatureFlagService
+import br.com.brunocarvalhs.howmuch.core.remoteconfig.model.FeatureFlagKeys
 import br.com.brunocarvalhs.howmuch.feature.products.R
 import br.com.brunocarvalhs.howmuch.feature.products.domain.exception.ImageUnreadableException
+import br.com.brunocarvalhs.howmuch.feature.products.domain.model.CameraMode
+import br.com.brunocarvalhs.howmuch.feature.products.domain.model.ProductLookupResult
+import br.com.brunocarvalhs.howmuch.feature.products.domain.repository.CameraModeRepository
 import br.com.brunocarvalhs.howmuch.feature.products.domain.usecase.ProductAnalyzeImageUseCase
+import br.com.brunocarvalhs.howmuch.feature.products.domain.usecase.ProductBarcodeLookupUseCase
 import br.com.brunocarvalhs.howmuch.feature.products.domain.usecase.ProductSaveUseCase
 import br.com.brunocarvalhs.howmuch.feature.products.presentation.helper.ProductAddSession
+import br.com.brunocarvalhs.howmuch.feature.products.presentation.state.ModeChangeSource
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
@@ -31,7 +39,9 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -59,6 +69,13 @@ class ProductPhotoViewModelTest {
     )
 
     private val feedbackPromptRequester = mockk<FeedbackPromptRequester>(relaxed = true)
+    private val barcodeLookupUseCase = mockk<ProductBarcodeLookupUseCase>()
+    private val cameraModeRepository = mockk<CameraModeRepository>(relaxed = true) {
+        coEvery { get() } returns null
+    }
+    private val featureFlags = mockk<FeatureFlagService> {
+        every { isEnabled(any(), any()) } returns true
+    }
 
     private fun viewModel(): ProductPhotoViewModel {
         val savedStateHandle = SavedStateHandle(mapOf("shopping" to navJson.encodeToString(shopping)))
@@ -70,8 +87,63 @@ class ProductPhotoViewModelTest {
             analyticsTracker,
             mockk(relaxed = true),
             ProductAddSession(),
-            feedbackPromptRequester
+            feedbackPromptRequester,
+            BarcodeScanController(barcodeLookupUseCase, cameraModeRepository, analyticsTracker),
+            featureFlags
         )
+    }
+
+    @Test
+    fun `a barcode found in the catalog goes straight to the confirmation list`() = runTest {
+        val found = Product(id = "p1", name = "Coca-Cola", quantity = 1.0, barcode = GTIN)
+        coEvery { barcodeLookupUseCase(GTIN) } returns Result.success(ProductLookupResult.Found(found))
+        val vm = viewModel()
+
+        vm.intent.onBarcodeDetected(GTIN)
+
+        assertEquals(listOf(found), vm.uiState.value.analysisResult)
+        assertFalse(vm.uiState.value.isLookingUpBarcode)
+    }
+
+    @Test
+    fun `the camera opens in barcode mode the first time`() = runTest {
+        val vm = viewModel()
+
+        assertEquals(CameraMode.BARCODE, vm.uiState.value.cameraMode)
+        assertTrue(vm.uiState.value.isCameraModeReady)
+    }
+
+    @Test
+    fun `with the toggle off the camera is photo-only and never reads the saved mode`() = runTest {
+        every { featureFlags.isEnabled(FeatureFlagKeys.BARCODE_SCAN_ENABLED, any()) } returns false
+        val vm = viewModel()
+
+        vm.intent.onBarcodeDetected(GTIN)
+
+        assertFalse(vm.uiState.value.barcodeEnabled)
+        assertEquals(CameraMode.PHOTO, vm.uiState.value.cameraMode)
+        coVerify(exactly = 0) { cameraModeRepository.get() }
+        coVerify(exactly = 0) { barcodeLookupUseCase(any()) }
+    }
+
+    @Test
+    fun `selecting a mode is forwarded and remembered`() = runTest {
+        val vm = viewModel()
+
+        vm.intent.onCameraModeSelected(CameraMode.PHOTO, ModeChangeSource.TAP)
+
+        assertEquals(CameraMode.PHOTO, vm.uiState.value.cameraMode)
+        coVerify { cameraModeRepository.save(CameraMode.PHOTO) }
+    }
+
+    @Test
+    fun `barcodes are ignored while a photo is being analyzed`() = runTest {
+        val vm = viewModel()
+        vm.intent.onImageCaptured(Uri.parse("content://photo"))
+
+        vm.intent.onBarcodeDetected(GTIN)
+
+        coVerify(exactly = 0) { barcodeLookupUseCase(any()) }
     }
 
     @Before
@@ -160,3 +232,5 @@ class ProductPhotoViewModelTest {
         verify { analyticsTracker.trackEvent(AnalyticsEvents.PRODUCT_PHOTO_SCAN_FAILED, any()) }
     }
 }
+
+private const val GTIN = "7894900011517"

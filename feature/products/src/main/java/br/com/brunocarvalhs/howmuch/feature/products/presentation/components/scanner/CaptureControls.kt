@@ -30,7 +30,9 @@ import br.com.brunocarvalhs.howmuch.core.ui.R as CoreR
 internal fun CaptureControls(
     onGalleryClick: () -> Unit,
     onCaptureClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Hidden in the barcode mode (sdd-063): a gallery picture goes to the AI, not to the barcode reader. */
+    showGallery: Boolean = true
 ) {
     Column(
         modifier = modifier.padding(bottom = 48.dp),
@@ -41,18 +43,22 @@ internal fun CaptureControls(
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(
-                onClick = onGalleryClick,
-                modifier = Modifier
-                    .size(56.dp)
-                    .testTag("capture_gallery_button")
-                    .background(Color.DarkGray.copy(alpha = 0.5f), CircleShape)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.PhotoLibrary,
-                    contentDescription = stringResource(CoreR.string.action_gallery),
-                    tint = Color.White
-                )
+            if (showGallery) {
+                IconButton(
+                    onClick = onGalleryClick,
+                    modifier = Modifier
+                        .size(56.dp)
+                        .testTag("capture_gallery_button")
+                        .background(Color.DarkGray.copy(alpha = 0.5f), CircleShape)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.PhotoLibrary,
+                        contentDescription = stringResource(CoreR.string.action_gallery),
+                        tint = Color.White
+                    )
+                }
+            } else {
+                Spacer(modifier = Modifier.size(56.dp))
             }
 
             Surface(

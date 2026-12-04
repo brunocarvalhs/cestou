@@ -12,6 +12,8 @@ data class Product(
     val isPurchased: Boolean = false,
     val category: String = "Outros",
     val barcode: String? = null,
+    /** Catalog photo (Open Food Facts), https; null for products added without a barcode hit. */
+    val imageUrl: String? = null,
     val history: List<ProductActivity> = emptyList(),
 ) {
     val total: Double get() = price.orEmpty() * quantity

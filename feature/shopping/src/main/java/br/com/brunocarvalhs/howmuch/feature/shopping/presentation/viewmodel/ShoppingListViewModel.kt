@@ -25,6 +25,7 @@ import br.com.brunocarvalhs.howmuch.core.navigation.mobile.JoinList
 import br.com.brunocarvalhs.howmuch.core.navigation.mobile.Notifications
 import br.com.brunocarvalhs.howmuch.core.remoteconfig.contract.FeatureFlagService
 import br.com.brunocarvalhs.howmuch.core.remoteconfig.model.FeatureFlagKeys
+import br.com.brunocarvalhs.howmuch.core.remoteconfig.model.RemoteConfigDefaults
 import br.com.brunocarvalhs.howmuch.core.ui.utils.StableList
 import br.com.brunocarvalhs.howmuch.core.ui.utils.UiText
 import br.com.brunocarvalhs.howmuch.feature.shopping.R
@@ -39,9 +40,13 @@ import br.com.brunocarvalhs.howmuch.feature.shopping.domain.usecase.ShoppingReop
 import br.com.brunocarvalhs.howmuch.feature.shopping.domain.usecase.ShoppingUpdateUseCase
 import br.com.brunocarvalhs.howmuch.feature.shopping.navigation.EditShopping
 import br.com.brunocarvalhs.howmuch.feature.shopping.presentation.intent.ShoppingListIntent
+import br.com.brunocarvalhs.howmuch.feature.shopping.presentation.state.PendingListDeletion
 import br.com.brunocarvalhs.howmuch.feature.shopping.presentation.state.ShoppingFilter
 import br.com.brunocarvalhs.howmuch.feature.shopping.presentation.state.ShoppingListUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -132,6 +137,16 @@ internal class ShoppingListViewModel @Inject constructor(
             handleShoppingAction(ShoppingAction.Share(shopping))
         },
         onDelete = { id -> handleShoppingAction(ShoppingAction.Delete(id)) },
+        onUndoDelete = { id ->
+            if (_uiState.dropPending(id)) {
+                applyFilters()
+                analyticsTracker.trackEvent(
+                    AnalyticsEvents.SHOPPING_LIST_DELETE_UNDONE,
+                    mapOf(AnalyticsParams.SHOPPING_ID to id)
+                )
+            }
+        },
+        onCommitDelete = { id -> commitDelete(id) },
         onEdit = { shopping ->
             analyticsTracker.trackAction(AnalyticsElements.SHOPPING_LIST_EDIT)
             val userId = authService.currentUser?.id
@@ -168,15 +183,21 @@ internal class ShoppingListViewModel @Inject constructor(
         },
         onMove = { from, to -> moveShopping(from, to) },
         onShowCreateSheet = { visible -> _uiState.update { it.copy(isCreateSheetVisible = visible) } },
-        onCreateConfirmed = { title, description, emoji ->
+        onCreateConfirmed = { title, description, emoji, budget ->
             _uiState.update { it.copy(isCreateSheetVisible = false) }
             viewModelScope.launch {
-                shoppingCreateUseCase.invoke(title = title, description = description, emoji = emoji)
+                shoppingCreateUseCase.invoke(title = title, description = description, emoji = emoji, budget = budget)
                     .onSuccess {
                         analyticsTracker.trackEvent(
                             AnalyticsEvents.SHOPPING_LIST_CREATED,
                             mapOf(AnalyticsParams.SHOPPING_ID to it.id)
                         )
+                        if (it.budget != null) {
+                            analyticsTracker.trackEvent(
+                                AnalyticsEvents.SHOPPING_BUDGET_SET,
+                                mapOf(AnalyticsParams.SHOPPING_ID to it.id, AnalyticsParams.HAS_BUDGET to true)
+                            )
+                        }
                         firstTimeEventTracker.trackOnce(AnalyticsEvents.FIRST_LIST_CREATED)
                         navigateToProducts(it)
                     }
@@ -230,12 +251,23 @@ internal class ShoppingListViewModel @Inject constructor(
                     val shopping = repository.getById(action.id)
                     val userId = authService.currentUser?.id
                     if (shopping?.roles?.get(userId) == User.Role.OWNER.name) {
-                        shoppingDeleteUseCase(action.id).onSuccess {
-                            analyticsTracker.trackEvent(
-                                AnalyticsEvents.SHOPPING_LIST_DELETED,
-                                mapOf(AnalyticsParams.SHOPPING_ID to action.id)
-                            )
+                        val undoEnabled = featureFlags.isEnabled(
+                            FeatureFlagKeys.UNDO_DELETE_ENABLED,
+                            RemoteConfigDefaults.UNDO_DELETE_ENABLED_DEFAULT
+                        )
+                        if (undoEnabled) {
+                            /** Only hidden for now: the write waits for the snackbar, see [commitDelete]. */
+                            _uiState.update {
+                                it.copy(
+                                    pendingDeletions = StableList(
+                                        it.pendingDeletions + PendingListDeletion(shopping.id, shopping.title)
+                                    )
+                                )
+                            }
+                            applyFilters()
+                            return@launch
                         }
+                        deleteNow(action.id)
                     } else {
                         _uiState.update {
                             it.copy(
@@ -274,11 +306,47 @@ internal class ShoppingListViewModel @Inject constructor(
         }
     }
 
+    /** No-op for an id that was undone or already committed (snackbar timeout after ON_STOP, say). */
+    private fun commitDelete(id: String) {
+        if (!_uiState.dropPending(id)) return
+        viewModelScope.launch {
+            deleteNow(id)
+                .onSuccess { fetchAll() }
+                .onFailure {
+                    applyFilters()
+                    _uiState.update {
+                        it.copy(
+                            error = UiText.StringResource(R.string.shopping_management_error_delete)
+                        )
+                    }
+                }
+        }
+    }
+
+    private suspend fun deleteNow(id: String): Result<Unit> = shoppingDeleteUseCase(id).onSuccess {
+        analyticsTracker.trackEvent(AnalyticsEvents.SHOPPING_LIST_DELETED, mapOf(AnalyticsParams.SHOPPING_ID to id))
+    }
+
+    /**
+     * Safety net when the screen goes away with a snackbar still up: viewModelScope is already
+     * cancelled here, so the pending deletes run on a short-lived scope of their own.
+     */
+    override fun onCleared() {
+        val ids = _uiState.value.pendingDeletions.map { it.id }
+        if (ids.isNotEmpty()) {
+            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+                ids.forEach { id -> deleteNow(id) }
+            }
+        }
+        super.onCleared()
+    }
+
     private fun applyFilters() {
         val query = _uiState.value.searchQuery.lowercase()
         val filter = _uiState.value.selectedFilter
 
-        val filtered = _uiState.value.list.items.filter { shopping ->
+        val pendingIds = _uiState.value.pendingDeletions.mapTo(HashSet()) { it.id }
+        val filtered = _uiState.value.list.items.filter { it.id !in pendingIds }.filter { shopping ->
             val matchesQuery = shopping.title.lowercase().contains(query) ||
                 shopping.description.lowercase().contains(query)
 
@@ -362,4 +430,15 @@ internal class ShoppingListViewModel @Inject constructor(
         data class Update(val shopping: Shopping) : ShoppingAction()
         data class Reopen(val shopping: Shopping) : ShoppingAction()
     }
+}
+
+/** Removes [id] from the pending deletions; false when it was not pending (already undone or committed). */
+private fun MutableStateFlow<ShoppingListUiState>.dropPending(id: String): Boolean {
+    var removed = false
+    update { state ->
+        val remaining = state.pendingDeletions.filterNot { it.id == id }
+        removed = remaining.size != state.pendingDeletions.size
+        if (removed) state.copy(pendingDeletions = StableList(remaining)) else state
+    }
+    return removed
 }

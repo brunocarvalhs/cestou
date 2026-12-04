@@ -1,5 +1,5 @@
 appId: br.com.brunocarvalhs.howmuch
-name: Products - add, category, camera step, purchase, edit and delete
+name: Products - add, camera step, purchase, edit, delete with undo and trash
 tags:
   - products
 ---
@@ -12,7 +12,7 @@ tags:
     env:
       LIST_NAME: ${output.listName}
 
-# Formulário de produto: campos, seletor de categoria e botão de câmera
+# Formulário de produto: campos e botão de câmera
 - tapOn:
     id: cart_add_product_button
 - assertVisible:
@@ -25,18 +25,36 @@ tags:
     id: product_form_save
 - assertVisible:
     id: product_form_camera_button
-- tapOn:
+# A categoria não aparece mais no formulário: é sugerida pelo nome (sdd-064)
+- assertNotVisible:
     id: product_form_category_picker
-- assertVisible:
-    id: category_option_HORTIFRUTI
-- tapOn:
-    id: category_option_HORTIFRUTI
 
 # Passo da câmera abre e volta sem tirar foto
 - tapOn:
     id: product_form_camera_button
 - waitForAnimationToEnd:
     timeout: 4000
+# Seletor de modo (sdd-063): os dois modos têm disparo (só lê ao tocar); a galeria é só da Foto IA
+- extendedWaitUntil:
+    visible:
+      id: camera_mode_selector
+    timeout: 5000
+- tapOn:
+    id: camera_mode_photo
+- extendedWaitUntil:
+    visible:
+      id: capture_gallery_button
+    timeout: 3000
+- tapOn:
+    id: camera_mode_barcode
+- extendedWaitUntil:
+    notVisible:
+      id: capture_gallery_button
+    timeout: 3000
+- assertVisible:
+    id: capture_shutter_button
+- assertVisible:
+    id: photo_barcode_overlay
 - tapOn:
     id: product_header_back
 - assertVisible:
@@ -62,6 +80,24 @@ tags:
       - back
 - assertVisible:
     id: cart_product_item
+# Produto manual não tem foto do catálogo: a linha mostra a inicial do nome (sdd-064)
+- assertVisible:
+    id: cart_product_initial
+
+# Lupa do cabeçalho abre a busca; o X com o campo vazio fecha
+- tapOn:
+    id: cart_search_button
+- extendedWaitUntil:
+    visible:
+      id: cart_search
+    timeout: 3000
+- hideKeyboard
+- tapOn:
+    id: cart_search_clear
+- extendedWaitUntil:
+    notVisible:
+      id: cart_search
+    timeout: 3000
 
 # Marca como comprado e desmarca
 - tapOn:
@@ -90,6 +126,21 @@ tags:
 - waitForAnimationToEnd:
     timeout: 3000
 
+# Deslizar para a direita também abre a edição, e o item continua na lista
+- swipe:
+    from:
+      id: cart_product_item
+    direction: RIGHT
+- extendedWaitUntil:
+    visible:
+      id: edit_item_name_field
+    timeout: 5000
+- back
+- extendedWaitUntil:
+    visible:
+      id: cart_product_item
+    timeout: 5000
+
 # Menu da lista: limpar comprados
 - tapOn:
     id: cart_more_button
@@ -99,7 +150,23 @@ tags:
     id: cart_menu_clear_purchased
 - back
 
-# Excluir deslizando
+# Excluir deslizando e desfazer pelo snackbar (sdd-062)
+- swipe:
+    from:
+      id: cart_product_item
+    direction: LEFT
+- extendedWaitUntil:
+    visible:
+      id: cart_snackbar_undo_button
+    timeout: 4000
+- tapOn:
+    id: cart_snackbar_undo_button
+- extendedWaitUntil:
+    visible:
+      id: cart_product_item
+    timeout: 5000
+
+# Excluir de novo, sem desfazer: o item vai para a lixeira da lista
 - swipe:
     from:
       id: cart_product_item
@@ -108,11 +175,43 @@ tags:
     timeout: 3000
 - assertNotVisible:
     id: cart_product_item
+- tapOn:
+    id: cart_more_button
+- tapOn:
+    id: cart_menu_trash
+- extendedWaitUntil:
+    visible:
+      id: trash_list
+    timeout: 5000
+- assertVisible:
+    id: trash_list
+# Recupera o item da lixeira: ele volta para a lista
+- tapOn:
+    id: trash_restore_.*
+- back
+- extendedWaitUntil:
+    visible:
+      id: cart_product_item
+    timeout: 8000
 
-# Limpeza
+# Limpeza: exclui a lista, desfaz pelo snackbar e exclui de vez
 - tapOn:
     id: cart_back_button
+# Exclusão inline, sem o waitForAnimationToEnd do delete_list: o snackbar dura 4s e a espera
+# somada à busca do botão em aparelho físico estourava a janela do Desfazer.
+- longPressOn: ${output.listName}
+- tapOn:
+    id: home_menu_delete
+- tapOn:
+    id: shopping_snackbar_undo_button
+- extendedWaitUntil:
+    visible: ${output.listName}
+    timeout: 5000
 - runFlow:
     file: ../subflows/delete_list.yaml
     env:
       LIST_NAME: ${output.listName}
+- extendedWaitUntil:
+    notVisible:
+      id: shopping_snackbar_undo_button
+    timeout: 8000

@@ -24,7 +24,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -60,7 +59,6 @@ internal fun EditShoppingContent(
 ) {
     var title by remember { mutableStateOf(shopping.title) }
     var description by remember { mutableStateOf(shopping.description) }
-    var isCategorized by remember { mutableStateOf(shopping.isCategorized) }
     var price by remember { mutableStateOf((shopping.price * CURRENCY_DIVISOR).toLong().toString()) }
     val currentBudget = shopping.budget
     var budget by remember {
@@ -145,34 +143,6 @@ internal fun EditShoppingContent(
             supportingText = { Text(stringResource(R.string.shopping_management_budget_hint)) }
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.shopping_management_label_categorize),
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium
-                )
-                Text(
-                    text = stringResource(R.string.shopping_management_categorize_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Switch(
-                checked = isCategorized,
-                onCheckedChange = { isCategorized = it },
-                modifier = Modifier.testTag("edit_list_categorize_switch")
-            )
-        }
-
         HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
 
         Text(
@@ -252,7 +222,6 @@ internal fun EditShoppingContent(
                         shopping.copy(
                             title = title,
                             description = description,
-                            isCategorized = isCategorized,
                             price = price.toDoubleOrNull()?.div(CURRENCY_DIVISOR) ?: shopping.price,
                             budget = budget.toDoubleOrNull()?.div(CURRENCY_DIVISOR)
                         )

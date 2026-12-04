@@ -80,6 +80,18 @@ internal fun ProductPhotoForm(
     ) {
         when {
             !hasCameraPermission -> PermissionDeniedState()
+            /** Before the camera branch: a barcode hit fills the list without any captured photo. */
+            !uiState.isAnalyzing && uiState.analysisResult.isNotEmpty() -> ProductAnalysisConfirmation(
+                products = uiState.analysisResult,
+                onUpdateItem = { intent.onAnalysisItemUpdated(it) },
+                onRemoveItem = { intent.onAnalysisItemRemoved(it) },
+                onConfirmAll = { intent.onConfirmAllAnalysisItems() },
+                onRetake = { intent.onRetake() }
+            )
+
+            /** Black until the saved mode loads, so the camera never opens in one mode and jumps (sdd-063). */
+            !uiState.isCameraModeReady -> Unit
+
             uiState.capturedImageUri == null -> CameraCaptureView(
                 onImageCaptured = {
                     intent.onImageCaptured(it)
@@ -89,15 +101,15 @@ internal fun ProductPhotoForm(
                     galleryLauncher.launch(
                         PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                     )
-                }
-            )
-
-            !uiState.isAnalyzing && uiState.analysisResult.isNotEmpty() -> ProductAnalysisConfirmation(
-                products = uiState.analysisResult,
-                onUpdateItem = { intent.onAnalysisItemUpdated(it) },
-                onRemoveItem = { intent.onAnalysisItemRemoved(it) },
-                onConfirmAll = { intent.onConfirmAllAnalysisItems() },
-                onRetake = { intent.onRetake() }
+                },
+                modeSelectorEnabled = uiState.barcodeEnabled,
+                mode = uiState.cameraMode,
+                isLookingUp = uiState.isLookingUpBarcode,
+                hint = uiState.barcodeHint,
+                onModeChange = { mode, source -> intent.onCameraModeSelected(mode, source) },
+                onBarcodeScan = { intent.onBarcodeDetected(it) },
+                onBarcodeMissing = { intent.onBarcodeMissing() },
+                onHintDismiss = { intent.onBarcodeHintDismissed() }
             )
 
             else -> ImagePreviewView(
