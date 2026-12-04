@@ -43,7 +43,8 @@ private const val HIGHLIGHT_STROKE_WIDTH = 8f
  */
 @Composable
 internal fun PriceTagScannerCanvas(
-    aspect: Float = GUIDE_ASPECT_BARCODE,
+    /** Lido só no desenho: a animação do formato da guia não recompõe a câmera a cada frame. */
+    aspect: () -> Float = { GUIDE_ASPECT_BARCODE },
     topInset: Dp = 0.dp,
     bottomInset: Dp = 0.dp,
     /** A barcode is being read: the guide turns to the theme's green, like the detected-code chip. */
@@ -65,8 +66,9 @@ internal fun PriceTagScannerCanvas(
         val bandTop = topInset.toPx()
         val bandHeight = (size.height - bandTop - bottomInset.toPx()).coerceAtLeast(0f)
         val maxHeight = bandHeight * GUIDE_MAX_BAND_FRACTION
-        val guideWidth = minOf(size.width * GUIDE_WIDTH_FRACTION, maxHeight / aspect)
-        val guideHeight = guideWidth * aspect
+        val guideAspect = aspect()
+        val guideWidth = minOf(size.width * GUIDE_WIDTH_FRACTION, maxHeight / guideAspect)
+        val guideHeight = guideWidth * guideAspect
 
         val left = (size.width - guideWidth) / 2
         val top = bandTop + (bandHeight - guideHeight) / 2
@@ -98,5 +100,5 @@ private fun PriceTagScannerCanvasPreview() {
 @Preview(showBackground = true)
 @Composable
 private fun PriceTagScannerCanvasPhotoPreview() {
-    PriceTagScannerCanvas(aspect = GUIDE_ASPECT_PHOTO)
+    PriceTagScannerCanvas(aspect = { GUIDE_ASPECT_PHOTO })
 }
