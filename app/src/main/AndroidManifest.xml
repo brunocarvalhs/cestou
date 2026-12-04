@@ -81,6 +81,20 @@
             android:exported="false"
             tools:node="remove" />
 
+        <!--
+             FirebaseUI Auth declares the Facebook SDK activities in its manifest but only has the
+             SDK as compileOnly, and this app doesn't bundle it (Facebook stays off, see
+             FirebaseAuthUiConfig.isFacebookConfigured). Left in the manifest, the exported
+             CustomTabActivity can be launched from outside the app and crashes with
+             ClassNotFoundException. Re-add these if the Facebook SDK is ever added.
+        -->
+        <activity
+            android:name="com.facebook.FacebookActivity"
+            tools:node="remove" />
+        <activity
+            android:name="com.facebook.CustomTabActivity"
+            tools:node="remove" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"
