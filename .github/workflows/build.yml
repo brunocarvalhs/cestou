@@ -377,7 +377,11 @@ jobs:
           GH_TOKEN: ${{ secrets.TOKEN }}
         run: |
           GLOB="${{ needs.prepare.outputs.size_apk_glob }}"
-          APK_FILE=$(find output/ -iname "$(basename "$GLOB")" | head -n 1)
+          # The artifact carries every variant (debug/ and release/ side by side),
+          # so match the variant's own folder too: the file name alone ("*.apk")
+          # picked whichever APK came first and the baseline flipped between them.
+          VARIANT_DIR=$(basename "$(dirname "$GLOB")")
+          APK_FILE=$(find output/ -path "*/$VARIANT_DIR/$(basename "$GLOB")" | head -n 1)
           if [ -z "$APK_FILE" ]; then
             echo "::warning::Nenhum APK encontrado casando com $GLOB no artefato baixado - baseline não atualizado."
             exit 0
