@@ -15,6 +15,9 @@ import br.com.brunocarvalhs.howmuch.core.analytics.service.FirstTimeEventTracker
 import br.com.brunocarvalhs.howmuch.core.domain.model.FeedbackMoment
 import br.com.brunocarvalhs.howmuch.core.domain.model.Product
 import br.com.brunocarvalhs.howmuch.core.domain.services.FeedbackPromptRequester
+import br.com.brunocarvalhs.howmuch.core.remoteconfig.contract.FeatureFlagService
+import br.com.brunocarvalhs.howmuch.core.remoteconfig.model.FeatureFlagKeys
+import br.com.brunocarvalhs.howmuch.core.remoteconfig.model.RemoteConfigDefaults
 import br.com.brunocarvalhs.howmuch.feature.products.R
 import br.com.brunocarvalhs.howmuch.feature.products.domain.exception.ImageUnreadableException
 import br.com.brunocarvalhs.howmuch.feature.products.domain.usecase.ProductAnalyzeImageUseCase
@@ -35,6 +38,9 @@ private const val SOURCE_PHOTO_SCAN = "photo_scan"
 
 private const val FEATURE_PHOTO_SCAN = "photo_scan"
 
+/** `source` of [AnalyticsEvents.PRODUCT_PHOTO_SCAN_PERFORMED] for the AI photo path. */
+private const val SCAN_SOURCE_PHOTO = "photo"
+
 @HiltViewModel
 internal class ProductPhotoViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -44,14 +50,25 @@ internal class ProductPhotoViewModel @Inject constructor(
     private val analyticsTracker: AnalyticsTracker,
     private val firstTimeEventTracker: FirstTimeEventTracker,
     private val addSession: ProductAddSession,
-    private val feedbackPromptRequester: FeedbackPromptRequester
+    private val feedbackPromptRequester: FeedbackPromptRequester,
+    private val barcodeScan: BarcodeScanController,
+    featureFlags: FeatureFlagService
 ) : ViewModel() {
     private val shopping = savedStateHandle.toRoute<ProductPickerRoute>(ProductPickerRoute.typeMap).shopping
 
-    private val _uiState = MutableStateFlow(ProductPhotoUiState())
+    private val _uiState = MutableStateFlow(
+        ProductPhotoUiState(
+            barcodeEnabled = featureFlags.isEnabled(
+                FeatureFlagKeys.BARCODE_SCAN_ENABLED,
+                RemoteConfigDefaults.BARCODE_SCAN_ENABLED_DEFAULT
+            )
+        )
+    )
     val uiState = _uiState.asStateFlow()
 
     init {
+        barcodeScan.attach(viewModelScope, _uiState, shopping.id)
+        barcodeScan.start()
         addSession.onOpened()
         analyticsTracker.trackAction(AnalyticsElements.PRODUCT_PICKER_PHOTO_SCAN_OPENED)
         firstTimeEventTracker.trackFeatureFirstUsed(FEATURE_PHOTO_SCAN)
@@ -66,7 +83,11 @@ internal class ProductPhotoViewModel @Inject constructor(
         onAnalysisItemRemoved = { id -> removeAnalysisItem(id) },
         onConfirmAllAnalysisItems = { confirmAllAnalysisItems() },
         onConfirmationMessageShown = { onConfirmationMessageShown() },
-        onErrorMessageShown = { onErrorMessageShown() }
+        onErrorMessageShown = { onErrorMessageShown() },
+        onBarcodeDetected = { code -> barcodeScan.onCode(code) },
+        onBarcodeMissing = { barcodeScan.onBarcodeMissing() },
+        onCameraModeSelected = { mode, source -> barcodeScan.selectMode(mode, source) },
+        onBarcodeHintDismissed = { barcodeScan.dismissHint() }
     )
 
     private fun onImageCaptured(uri: Uri) {
@@ -90,7 +111,8 @@ internal class ProductPhotoViewModel @Inject constructor(
                         AnalyticsEvents.PRODUCT_PHOTO_SCAN_PERFORMED,
                         mapOf(
                             AnalyticsParams.SHOPPING_ID to shopping.id,
-                            AnalyticsParams.RESULT_COUNT to products.size
+                            AnalyticsParams.RESULT_COUNT to products.size,
+                            AnalyticsParams.SOURCE to SCAN_SOURCE_PHOTO
                         )
                     )
                     _uiState.update {

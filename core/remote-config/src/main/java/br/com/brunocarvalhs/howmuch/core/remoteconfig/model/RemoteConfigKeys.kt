@@ -147,6 +147,15 @@ object FeatureFlagKeys {
     /** Budget alerts: monthly target card, budget line, spending warnings. Default on. */
     const val BUDGET_ALERTS_ENABLED = "feat_budget_alerts_enabled"
 
+    /** Snackbar with "Undo" after removing a cart item or deleting a list (sdd-062). Default on. */
+    const val UNDO_DELETE_ENABLED = "feat_undo_delete_enabled"
+
+    /** Records removed cart items in the list's trash and shows the trash menu (sdd-062). Default on. */
+    const val CART_TRASH_ENABLED = "feat_cart_trash_enabled"
+
+    /** Live barcode reading (Open Food Facts lookup) in the product photo flow (sdd-062). Default on. */
+    const val BARCODE_SCAN_ENABLED = "feat_barcode_scan_enabled"
+
     // ============================================================================
     // CATEGORY 4: User Feedback & Analytics
     // ============================================================================

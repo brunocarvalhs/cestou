@@ -77,6 +77,9 @@ object RemoteConfigDefaults {
 
     // Budget Management
     const val BUDGET_ALERTS_ENABLED_DEFAULT = true
+    const val UNDO_DELETE_ENABLED_DEFAULT = true
+    const val CART_TRASH_ENABLED_DEFAULT = true
+    const val BARCODE_SCAN_ENABLED_DEFAULT = true
     const val BUDGET_ALERT_THRESHOLD_PERCENT_DEFAULT = "80"
 
     // ============================================================================

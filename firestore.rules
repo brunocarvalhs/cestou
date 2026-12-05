@@ -22,6 +22,7 @@ rules_version = '2';
 // denied by the catch-all at the end.
 //   /shopping/{id}                              (feature/shopping ShoppingRepositoryImpl)
 //   /shopping/{id}/products/{id}                (feature/products ProductRepositoryImpl)
+//   /shopping/{id}/trash/{id}                   (feature/products ProductTrashRepositoryImpl)
 //   /users/{uid}                                (core/data UserRepositoryImpl)
 //   /users/{uid}/common-products/{id}           (feature/products CommonProductRepositoryImpl)
 //   /users/{uid}/preferences/{id}               (core/data MonthlyGoalRepositoryImpl)
@@ -209,6 +210,24 @@ service cloud.firestore {
         allow create: if isMember(parentList())
                       && request.resource.data.get('id', '') == productId;
         allow update, delete: if isMember(parentList());
+      }
+
+      // -------------------------------------------------------------------
+      // /shopping/{shoppingId}/trash/{productId} — log of items removed from the list
+      // -------------------------------------------------------------------
+      // Same peer-editor membership as products (any member removes items, so any
+      // member records and reads the removal). The app writes it with `set` on
+      // removal, so removing the same item id again overwrites the old record
+      // (that is an update); it deletes the record on undo or with the list.
+      match /trash/{productId} {
+
+        function trashParentList() {
+          return get(/databases/$(database)/documents/shopping/$(shoppingId)).data;
+        }
+
+        allow read, delete: if isMember(trashParentList());
+        allow create, update: if isMember(trashParentList())
+                              && request.resource.data.get('id', '') == productId;
       }
     }
 

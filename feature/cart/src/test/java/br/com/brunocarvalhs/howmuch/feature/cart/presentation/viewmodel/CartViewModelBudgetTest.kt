@@ -88,6 +88,7 @@ class CartViewModelBudgetTest {
     fun setup() {
         Dispatchers.setMain(testDispatcher)
         every { featureFlags.isEnabled(FeatureFlagKeys.BUDGET_ALERTS_ENABLED, true) } returns true
+        every { featureFlags.isEnabled(FeatureFlagKeys.CART_TRASH_ENABLED, any()) } returns true
         every { repository.observeAll() } returns others
     }
 

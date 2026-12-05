@@ -27,7 +27,9 @@ val phoneVersionCode = Regex("""versionCode\s*=\s*(\d+)""")
 android {
     namespace = "br.com.brunocarvalhs.howmuch.wear"
     compileSdk {
-        version = release(37)
+        version = release(libs.versions.compileSdk.get().toInt()) {
+            minorApiLevel = libs.versions.compileSdkMinor.get().toInt()
+        }
     }
 
     signingConfigs {

@@ -7,6 +7,10 @@ tags:
 - runFlow: ../subflows/ensure_logged_in.yaml
 - tapOn:
     id: bottom_nav_Profile
+- scrollUntilVisible:
+    element:
+      id: profile_sign_out
+    direction: DOWN
 - tapOn:
     id: profile_sign_out
 - extendedWaitUntil:

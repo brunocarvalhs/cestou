@@ -2,9 +2,16 @@ package br.com.brunocarvalhs.howmuch.feature.products.presentation.components
 
 import android.net.Uri
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import br.com.brunocarvalhs.howmuch.core.domain.model.Product
 import br.com.brunocarvalhs.howmuch.core.theme.CestouTheme
@@ -84,8 +91,81 @@ class ProductComponentsTest {
             }
         }
         composeTestRule.onNodeWithText("Arroz").assertExists()
+        composeTestRule.onNodeWithTag("photo_confirm_list").performScrollToNode(hasText("Feijão"))
         composeTestRule.onNodeWithText("Feijão").assertExists()
         assertEquals(false, confirmed)
+    }
+
+    private fun setConfirmation(products: List<Product>, onUpdate: (Product) -> Unit = {}) {
+        composeTestRule.setContent {
+            CestouTheme {
+                ProductAnalysisConfirmation(
+                    products = products,
+                    onUpdateItem = onUpdate,
+                    onRemoveItem = {},
+                    onConfirmAll = {},
+                    onRetake = {}
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `the confirmation search filters by name ignoring case and accents`() {
+        setConfirmation(
+            listOf(
+                Product(id = "1", name = "Arroz", quantity = 1.0),
+                Product(id = "2", name = "Feijão Preto", quantity = 1.0)
+            )
+        )
+
+        composeTestRule.onNodeWithTag("photo_confirm_search").performTextInput("FEIJAO")
+
+        composeTestRule.onNodeWithText("Feijão Preto").assertExists()
+        composeTestRule.onNodeWithText("Arroz").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a search with no match shows the empty message`() {
+        setConfirmation(
+            listOf(Product(id = "1", name = "Arroz", quantity = 1.0), Product(id = "2", name = "Leite", quantity = 1.0))
+        )
+
+        composeTestRule.onNodeWithTag("photo_confirm_search").performTextInput("café")
+
+        composeTestRule.onNodeWithTag("photo_confirm_search_empty").assertExists()
+    }
+
+    @Test
+    fun `a single product needs no search`() {
+        setConfirmation(listOf(Product(id = "1", name = "Arroz", quantity = 1.0)))
+
+        composeTestRule.onNodeWithTag("photo_confirm_search").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a product without a catalog photo shows the initial of its name`() {
+        setConfirmation(listOf(Product(id = "1", name = "arroz", quantity = 1.0)))
+
+        composeTestRule.onNodeWithTag("photo_item_initial", useUnmergedTree = true).assertTextEquals("A")
+    }
+
+    @Test
+    fun `the category shows its translated name, not the API code`() {
+        setConfirmation(listOf(Product(id = "1", name = "Coca-Cola", quantity = 1.0, category = "BEBIDAS")))
+
+        composeTestRule.onNodeWithText("BEBIDAS").assertDoesNotExist()
+    }
+
+    @Test
+    fun `tapping the name opens the editor`() {
+        var updated: Product? = null
+        setConfirmation(listOf(Product(id = "1", name = "Arroz", quantity = 1.0)), onUpdate = { updated = it })
+
+        composeTestRule.onNodeWithTag("photo_item_name_field").performClick()
+        composeTestRule.onNodeWithTag("photo_item_name_field").performTextReplacement("Arroz integral")
+
+        assertEquals("Arroz integral", updated?.name)
     }
 
     @Test

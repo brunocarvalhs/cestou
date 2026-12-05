@@ -1,6 +1,5 @@
 <resources>
     <!-- Feature: Settings -->
-    <string name="settings_title">Configuraciones</string>
     <string name="settings_section_general">General</string>
     <string name="settings_section_ai">IA</string>
     <string name="settings_section_shopping">Compras</string>
@@ -53,7 +52,7 @@
 
     <string name="settings_shopping_preferences">Preferências de Compra</string>
     <string name="settings_shopping_default_sorting">Orden predeterminado de las listas</string>
-    <string name="settings_shopping_sort_category">Por Categoría</string>
+    <string name="settings_shopping_sort_category">Más recientes primero</string>
     <string name="settings_shopping_sort_name">Por Nombre</string>
     <string name="settings_shopping_reminders">Recordatorios de compras</string>
     <string name="settings_shopping_reminders_desc">Notificar cuando haya listas pendientes</string>
@@ -67,8 +66,6 @@
 
     <string name="settings_placeholder_soon">Funcionalidad de %s próximamente</string>
 
-    <string name="settings_title_ai">IA</string>
-    <string name="settings_title_data">Datos</string>
     <string name="settings_ai_header">Configuración de Inteligencia Artificial</string>
     <string name="settings_ai_label_model">Modelo de IA</string>
     <string name="settings_ai_label_creativity">Creatividad (Temperatura): %1$.1f</string>
@@ -83,8 +80,6 @@
     <string name="settings_ai_placeholder_custom_api_key">Ingresa tu clave API (sk-…)</string>
     <string name="settings_ai_byok_key_required_error">Ingresa tu clave API o cambia a otro nivel</string>
     <string name="settings_ai_pro_badge">PRO</string>
-    <string name="settings_ai_upgrade_prompt">Suscríbete a Pro para desbloquear modelos específicos y claves API personalizadas.</string>
-    <string name="settings_ai_button_upgrade">Suscribirse a Pro</string>
     <string name="settings_data_analytics">Datos de uso</string>
     <string name="settings_data_analytics_hint">Ayuda a entender cómo se usa la app para mejorarla. Desactívalo para dejar de enviar datos de uso.</string>
     <string name="settings_data_clear_cache">Limpiar caché</string>

@@ -1,8 +1,5 @@
 package br.com.brunocarvalhs.howmuch.feature.cart.presentation.components
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onFirst
@@ -14,7 +11,6 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import br.com.brunocarvalhs.howmuch.core.domain.model.Product
 import br.com.brunocarvalhs.howmuch.core.domain.model.ProductActivity
-import br.com.brunocarvalhs.howmuch.core.domain.model.Shopping
 import br.com.brunocarvalhs.howmuch.core.domain.model.UserProfile
 import br.com.brunocarvalhs.howmuch.core.theme.CestouTheme
 import org.junit.Assert.assertEquals
@@ -33,16 +29,6 @@ class CartComponentsTest {
     val composeTestRule = createComposeRule()
 
     private val product = Product(id = "1", name = "Arroz", quantity = 2.0, price = 10.0, category = "Mercearia")
-
-    private fun shopping(id: String, title: String) = Shopping(
-        id = id,
-        title = title,
-        description = "",
-        price = 0.0,
-        status = Shopping.Status.NEW,
-        users = emptyList(),
-        roles = emptyMap()
-    )
 
     @Test
     fun `edit item content renders the product name`() {
@@ -86,23 +72,6 @@ class CartComponentsTest {
         composeTestRule.onNodeWithTag("finish_purchase_confirm_button").performClick()
 
         assertEquals("Mercado X", reportedEstablishment)
-    }
-
-    @Test
-    fun `move to bar lists the target shoppings and hides on demand`() {
-        var visible by mutableStateOf(true)
-        composeTestRule.setContent {
-            CestouTheme {
-                MoveToBar(
-                    visible = visible,
-                    shoppings = listOf(shopping("1", "Compras Casa"), shopping("2", "Churrasco")),
-                    onMove = { _, _ -> }
-                )
-            }
-        }
-        composeTestRule.onNodeWithText("Compras Casa").assertExists()
-        visible = false
-        composeTestRule.waitForIdle()
     }
 
     @Test

@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -60,6 +59,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -84,6 +84,7 @@ import br.com.brunocarvalhs.howmuch.feature.chat.presentation.intent.AiChatInten
 import br.com.brunocarvalhs.howmuch.feature.chat.presentation.state.AiChatUiState
 import timber.log.Timber
 import java.util.Locale
+import kotlin.math.roundToInt
 import br.com.brunocarvalhs.howmuch.core.ui.R as CoreUiR
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -174,7 +175,7 @@ fun AiChatScreen(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .fillMaxHeight(animatedHeight),
+                .fillMaxHeightFraction { animatedHeight },
         ) {
             Scaffold(
                 topBar = {
@@ -398,7 +399,10 @@ fun AiChatScreen(
                             item { TypingBubble(activityLabelFor(state.activeAction)) }
                         }
 
-                        items(reversedMessages) { message ->
+                        items(
+                            items = reversedMessages,
+                            contentType = { it.sender },
+                        ) { message ->
                             val showFeedback = state.feedbackEnabled &&
                                 message.sender == ChatMessage.Sender.ASSISTANT &&
                                 state.turns.containsKey(message.id)
@@ -442,4 +446,20 @@ fun AiChatScreen(
             }
         }
     }
+}
+
+/**
+ * Igual a `fillMaxHeight(fraction)`, mas lê a fração na fase de layout: a animação da altura do sheet
+ * não recompõe o conteúdo do chat a cada frame.
+ */
+private fun Modifier.fillMaxHeightFraction(fraction: () -> Float): Modifier = layout { measurable, constraints ->
+    val childConstraints = if (constraints.hasBoundedHeight) {
+        val height = (constraints.maxHeight * fraction()).roundToInt()
+            .coerceIn(constraints.minHeight, constraints.maxHeight)
+        constraints.copy(minHeight = height, maxHeight = height)
+    } else {
+        constraints
+    }
+    val placeable = measurable.measure(childConstraints)
+    layout(placeable.width, placeable.height) { placeable.placeRelative(0, 0) }
 }

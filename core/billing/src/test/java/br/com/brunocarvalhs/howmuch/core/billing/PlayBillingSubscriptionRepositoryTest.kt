@@ -143,6 +143,12 @@ class PlayBillingSubscriptionRepositoryTest {
             every { subscriptionOfferDetails } returns offers.toList()
         }
 
+    /**
+     * Espera o status chegar em [expected]. Use no lugar de `observeStatus().first()` sempre que o
+     * esperado for Pro sem um `awaitStatus` anterior: o `init` do repositório roda em
+     * `Dispatchers.IO` e grava o status em cache (Free) antes de consultar o Play, então pode
+     * sobrescrever por um instante o Pro que o `refresh()` do teste acabou de gravar.
+     */
     private fun awaitStatus(r: PlayBillingSubscriptionRepository, expected: SubscriptionStatus) =
         runBlocking { withTimeout(AWAIT_TIMEOUT_MS) { r.observeStatus().first { it == expected } } }
 
@@ -174,7 +180,7 @@ class PlayBillingSubscriptionRepositoryTest {
         val r = repo()
         runBlocking { r.refresh() }
 
-        assertEquals(SubscriptionStatus.PRO, runBlocking { r.observeStatus().first() })
+        awaitStatus(r, SubscriptionStatus.PRO)
     }
 
     @Test
@@ -246,7 +252,7 @@ class PlayBillingSubscriptionRepositoryTest {
         val r = repo()
         runBlocking { r.refresh() }
 
-        assertEquals(SubscriptionStatus.PRO, runBlocking { r.observeStatus().first() })
+        awaitStatus(r, SubscriptionStatus.PRO)
     }
 
     @Test

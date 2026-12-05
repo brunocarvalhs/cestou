@@ -15,11 +15,9 @@ import br.com.brunocarvalhs.howmuch.feature.shopping.presentation.components.for
 import br.com.brunocarvalhs.howmuch.feature.shopping.presentation.components.form.EditShoppingContent
 import br.com.brunocarvalhs.howmuch.feature.shopping.presentation.components.form.JoinListContent
 import br.com.brunocarvalhs.howmuch.feature.shopping.presentation.components.scanner.QrCodeBottomSheet
-import br.com.brunocarvalhs.howmuch.feature.shopping.presentation.components.shopping.ShoppingHeader
 import br.com.brunocarvalhs.howmuch.feature.shopping.presentation.components.shopping.ShoppingItem
 import br.com.brunocarvalhs.howmuch.feature.shopping.presentation.components.shopping.ShoppingItemLoading
 import br.com.brunocarvalhs.howmuch.feature.shopping.presentation.components.shopping.ShoppingStatusBadge
-import br.com.brunocarvalhs.howmuch.feature.shopping.presentation.components.shopping.ShoppingSummaryCard
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -47,7 +45,7 @@ class ShoppingComponentsTest {
     @Test
     fun `create form renders`() {
         composeTestRule.setContent {
-            CestouTheme { CreateShoppingContent(onConfirm = { _, _, _ -> }, onCancel = {}) }
+            CestouTheme { CreateShoppingContent(onConfirm = { _, _, _, _ -> }, onCancel = {}) }
         }
         composeTestRule.onRoot().assertExists()
     }
@@ -121,19 +119,6 @@ class ShoppingComponentsTest {
     }
 
     @Test
-    fun `summary card renders with and without budget`() {
-        composeTestRule.setContent {
-            CestouTheme {
-                Column {
-                    ShoppingSummaryCard(totalAmount = 847.3, totalLists = 5, completedLists = 2, totalBudget = 500.0)
-                    ShoppingSummaryCard(totalAmount = 0.0, totalLists = 0, completedLists = 0)
-                }
-            }
-        }
-        composeTestRule.onRoot().assertExists()
-    }
-
-    @Test
     fun `shopping item budget follows the selected currency`() {
         java.util.Locale.setDefault(java.util.Locale.US)
         composeTestRule.setContent {
@@ -144,11 +129,5 @@ class ShoppingComponentsTest {
             }
         }
         composeTestRule.onNodeWithText("$1,234.50", substring = true).assertExists()
-    }
-
-    @Test
-    fun `header renders the user name`() {
-        composeTestRule.setContent { CestouTheme { ShoppingHeader(userName = "Marina") } }
-        composeTestRule.onNodeWithText("Marina", substring = true).assertExists()
     }
 }

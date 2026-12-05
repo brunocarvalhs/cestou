@@ -40,8 +40,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import br.com.brunocarvalhs.howmuch.core.domain.model.Shopping
+import br.com.brunocarvalhs.howmuch.core.ui.extensions.rememberCurrencyFormatter
+import br.com.brunocarvalhs.howmuch.core.ui.extensions.rememberCurrencyVisualTransformation
 import br.com.brunocarvalhs.howmuch.feature.shopping.R
 import br.com.brunocarvalhs.howmuch.core.ui.R as CoreR
+
+private const val CURRENCY_DIVISOR = 100.0
+private const val MAX_BUDGET_LENGTH = 12
 
 private val EMOJI_OPTIONS = listOf(
     Shopping.DEFAULT_EMOJI, "🛍️", "🥦", "🍎", "🍕", "🧴", "🎂", "🍺", "🍝", "🍳", "🏠", "🐾", "👶", "🎉"
@@ -49,12 +54,18 @@ private val EMOJI_OPTIONS = listOf(
 
 @Composable
 internal fun CreateShoppingContent(
-    onConfirm: (String, String, String) -> Unit,
+    onConfirm: (String, String, String, Double?) -> Unit,
     onCancel: () -> Unit
 ) {
     var title by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
     var selectedEmoji by remember { mutableStateOf(Shopping.DEFAULT_EMOJI) }
+
+    /** Digits only, in cents, like the edit form; blank means no goal. */
+    var budget by remember { mutableStateOf("") }
+    val visualTransformation = rememberCurrencyVisualTransformation()
+    val currencyFormatter = rememberCurrencyFormatter()
+    val currencySymbol = remember(currencyFormatter) { currencyFormatter.currency?.symbol ?: "R$" }
 
     Column(
         modifier = Modifier
@@ -147,8 +158,26 @@ internal fun CreateShoppingContent(
             singleLine = true,
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Text,
-                imeAction = ImeAction.Done
+                imeAction = ImeAction.Next
             )
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        OutlinedTextField(
+            value = budget,
+            onValueChange = { if (it.all(Char::isDigit)) budget = it.take(MAX_BUDGET_LENGTH) },
+            label = { Text(stringResource(R.string.shopping_management_label_budget)) },
+            prefix = { Text(currencySymbol) },
+            modifier = Modifier.fillMaxWidth().testTag("create_list_budget_field"),
+            shape = RoundedCornerShape(12.dp),
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.NumberPassword,
+                imeAction = ImeAction.Done
+            ),
+            visualTransformation = visualTransformation,
+            supportingText = { Text(stringResource(R.string.shopping_management_budget_hint)) }
         )
 
         Spacer(modifier = Modifier.height(32.dp))
@@ -168,7 +197,9 @@ internal fun CreateShoppingContent(
                 Text(stringResource(CoreR.string.action_cancel))
             }
             Button(
-                onClick = { onConfirm(title, description, selectedEmoji) },
+                onClick = {
+                    onConfirm(title, description, selectedEmoji, budget.toDoubleOrNull()?.div(CURRENCY_DIVISOR))
+                },
                 modifier = Modifier
                     .weight(1f)
                     .height(56.dp)
@@ -188,7 +219,7 @@ internal fun CreateShoppingContent(
 private fun CreateShoppingContentPreview() {
     MaterialTheme {
         CreateShoppingContent(
-            onConfirm = { _, _, _ -> },
+            onConfirm = { _, _, _, _ -> },
             onCancel = {}
         )
     }

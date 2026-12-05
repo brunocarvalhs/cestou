@@ -46,7 +46,10 @@ fun CestouBudgetProgress(
                 .height(BAR_HEIGHT_DP.dp)
                 .clip(BarShape),
             color = color,
-            trackColor = MaterialTheme.colorScheme.surfaceVariant
+            trackColor = MaterialTheme.colorScheme.surfaceVariant,
+            /** Plain bar: no gap between fill and track, no dot at the end. */
+            gapSize = 0.dp,
+            drawStopIndicator = {}
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(

@@ -17,6 +17,7 @@ class ProductMapperTest {
         isPurchased = true,
         category = "Electronics",
         barcode = "123456",
+        imageUrl = "https://images.openfoodfacts.org/x.jpg",
         history = listOf(ProductActivity(userId = "user-a", action = ProductActivity.Action.ADDED, timestamp = 100L)),
     )
 
@@ -28,6 +29,7 @@ class ProductMapperTest {
         isPurchased = true,
         category = "Electronics",
         barcode = "123456",
+        imageUrl = "https://images.openfoodfacts.org/x.jpg",
         history = listOf(ProductActivityModel(userId = "user-a", action = "ADDED", timestamp = 100L)),
     )
 
@@ -42,6 +44,7 @@ class ProductMapperTest {
         assertEquals(domain.isPurchased, result.isPurchased)
         assertEquals(domain.category, result.category)
         assertEquals(domain.barcode, result.barcode)
+        assertEquals(domain.imageUrl, result.imageUrl)
         assertEquals(domain.history, result.history)
     }
 
@@ -56,6 +59,7 @@ class ProductMapperTest {
         assertEquals(model.isPurchased, result.isPurchased)
         assertEquals(model.category, result.category)
         assertEquals(model.barcode, result.barcode)
+        assertEquals(model.imageUrl, result.imageUrl)
         assertEquals(model.history, result.history)
     }
 

@@ -23,7 +23,6 @@ class ShoppingMapperTest {
         roles = mapOf("user1" to "admin"),
         createdAt = CREATED_AT,
         isFavorite = true,
-        isCategorized = false,
         shortCode = "ABC",
         budget = BUDGET,
         position = 1,
@@ -40,7 +39,6 @@ class ShoppingMapperTest {
         roles = mapOf("user1" to "admin"),
         createdAt = CREATED_AT,
         isFavorite = true,
-        isCategorized = false,
         shortCode = "ABC",
         budget = BUDGET,
         position = 1,
@@ -60,7 +58,6 @@ class ShoppingMapperTest {
         assertEquals(domain.roles, result.roles)
         assertEquals(domain.createdAt, result.createdAt)
         assertEquals(domain.isFavorite, result.isFavorite)
-        assertEquals(domain.isCategorized, result.isCategorized)
         assertEquals(domain.shortCode, result.shortCode)
         assertEquals(domain.budget, result.budget)
         assertEquals(domain.position, result.position)
@@ -80,7 +77,6 @@ class ShoppingMapperTest {
         assertEquals(model.roles, result.roles)
         assertEquals(model.createdAt, result.createdAt)
         assertEquals(model.isFavorite, result.isFavorite)
-        assertEquals(model.isCategorized, result.isCategorized)
         assertEquals(model.shortCode, result.shortCode)
         assertEquals(model.budget, result.budget)
         assertEquals(model.position, result.position)

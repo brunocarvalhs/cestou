@@ -10,7 +10,6 @@ internal data class ProductFormUiState(
     val quantity: String = "1",
     val price: String = "",
     val category: String = "",
-    val isCategoryManuallySet: Boolean = false,
     val isSaving: Boolean = false,
     val saveError: String? = null,
     val duplicateWarning: String? = null
