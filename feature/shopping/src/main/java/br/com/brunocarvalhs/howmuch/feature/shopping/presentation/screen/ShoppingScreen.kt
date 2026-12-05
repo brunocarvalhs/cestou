@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -40,6 +41,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -101,6 +103,13 @@ internal fun ShoppingScreen(
     val currentIntent by rememberUpdatedState(intent)
     val activity = LocalActivity.current
     val pending = uiState.pendingDeletions.firstOrNull()
+    var restoredListId by remember { mutableStateOf<String?>(null) }
+    ScrollToRestoredList(
+        listState = listState,
+        uiState = uiState,
+        restoredListId = restoredListId,
+        onConsume = { restoredListId = null }
+    )
     /**
      * Driven by the ViewModel state, one pending list at a time: after a rotation the new screen
      * finds the same pending list and shows its snackbar again, so "Undo" survives.
@@ -119,6 +128,7 @@ internal fun ShoppingScreen(
             throw cancelled
         }
         if (result == SnackbarResult.ActionPerformed) {
+            restoredListId = deletion.id
             currentIntent.onUndoDelete(deletion.id)
         } else {
             currentIntent.onCommitDelete(deletion.id)
@@ -239,6 +249,29 @@ internal fun ShoppingScreen(
                 onCancel = { intent.onShowCreateSheet(false) }
             )
         }
+    }
+}
+
+/**
+ * The grid keeps its scroll anchored on the first visible key, so a list restored by "Undo" at
+ * the top lands one row above the viewport and looks like the undo did nothing. Once the
+ * restored list is back in [ShoppingListUiState.filteredList], scroll to it.
+ */
+@Composable
+private fun ScrollToRestoredList(
+    listState: LazyGridState,
+    uiState: ShoppingListUiState,
+    restoredListId: String?,
+    onConsume: () -> Unit
+) {
+    val currentOnConsume by rememberUpdatedState(onConsume)
+    LaunchedEffect(restoredListId, uiState.filteredList, uiState.isLoading) {
+        val id = restoredListId ?: return@LaunchedEffect
+        if (uiState.isLoading) return@LaunchedEffect
+        val index = uiState.filteredList.items.indexOfFirst { it.id == id }
+        if (index < 0) return@LaunchedEffect
+        listState.animateScrollToItem(index)
+        currentOnConsume()
     }
 }
 
