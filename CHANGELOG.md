@@ -1,6 +1,80 @@
 # Changelog
 
+## [2.8.0] - 2026-12-05
+
+* Merge pull request #353 from brunocarvalhs/develop
+* chore(release): promove develop para master (#351)
+* chore(graphify): versiona o grafo de conhecimento do projeto (#350)
+* docs(sdd): adiciona as specs do port ios (061, 066 e 067) (#349)
+* fix(auth): remove do manifest as activities do facebook que o firebaseui declara sem a classe (#347)
+* fix(shopping): rola até a lista restaurada ao desfazer a exclusão (#348)
+* fix(auth): remove Facebook CustomTabActivity from the merged manifest (#319)
+* perf(compose): adia leituras de animação e tira a geração do qr da thread principal (#343)
+* chore(cleanup): remove código e recursos sem uso no app inteiro (#344)
+* refactor(cart): tira os parênteses do tipo do parâmetro actions do cabeçalho do carrinho (#340)
+* feat(cart): lista em cards com foto, resumo e lixeira recuperável, e câmera com modo código de barras (#329)
+* test(billing): espera o status assentar nos testes que esperam pro após o refresh (#338)
+* refactor(ui): remove o arrastar-e-soltar que não é usado em nenhuma tela (#337)
+* perf(compose): reduz recomposição e trabalho por frame nas listas e animações (#335)
+* chore(deps): bump agp from 9.5.2 to 9.5.3 (#334)
+* chore(deps): bump gradle-wrapper from 9.9.2 to 9.9.3 (#332)
+* Merge pull request #328 from brunocarvalhs/feat/sdd-062-undo-lixeira-scan
+* Merge branch 'develop' into feat/sdd-062-undo-lixeira-scan
+* fix(build): compila contra o SDK 37.1 exigido pelo Compose BOM novo (#330)
+* docs(rules): aponta a coleção trash para o ProductTrashRepositoryImpl
+* fix(cart): impede que o item restaurado pelo desfazer seja apagado de novo
+* feat(shopping): desfazer exclusão, lixeira por lista e leitura por código de barras
+* chore(deps): bump androidx.camera:camera-core from 1.6.1 to 1.7.0 (#325)
+* chore(deps): bump androidx.camera:camera-lifecycle from 1.6.1 to 1.7.0 (#326)
+* chore(deps): bump androidx.compose:compose-bom (#327)
+* chore(deps): bump androidx.camera:camera-view from 1.6.1 to 1.7.0 (#324)
+* chore(deps): bump gradle-wrapper from 9.9.1 to 9.9.2 (#323)
+* chore(deps): bump agp from 9.5.1 to 9.5.2 (#322)
+* chore(deps): bump androidx.camera:camera-camera2 from 1.6.1 to 1.7.0 (#321)
+* chore(deps): bump org.robolectric:robolectric from 4.18 to 4.18.1 (#320)
+* chore(deps): bump com.google.gms.google-services from 4.5.0 to 4.6.0 (#318)
+* chore(deps): bump org.jetbrains.kotlinx:kotlinx-serialization-json (#316)
+* chore(deps): bump org.robolectric:robolectric from 4.17 to 4.18 (#315)
+* chore(deps): bump com.google.devtools.ksp from 2.3.13 to 2.3.14 (#314)
+* chore(deps): bump gradle-wrapper from 9.9.0 to 9.9.1 (#313)
+* chore(deps): bump io.mockk:mockk from 1.14.11 to 1.14.12 (#312)
+* feat(settings): liga o lembrete de compra por padrão e abre o app ao tocar (#311)
+
+
+## [2.7.2] - 2026-11-15
+
+* Merge pull request #309 from brunocarvalhs/develop
+* ci(build): diagnostica o lint do Hilt/Analytics no build de push
+* docs(skills): aplica a regra do Commit Lint nas skills de PR e revisão (#300)
+* fix(ci): envia o AAB do wear para faixa própria no Play (#308)
+* fix(ci): wear vai para produção com rollout gradual
+* fix(ci): envia o AAB do wear para faixa própria no Play
+* Merge pull request #304 from brunocarvalhs/fix/wear-version-code
+* Merge branch 'develop' of https://github.com/brunocarvalhs/cestou into fix/wear-version-code
+* Merge pull request #305 from brunocarvalhs/fix/version-sh-wear-code
+* fix(ci): version.sh não incrementa o versionCode do wear
+* fix(wear): versionCode do wear em faixa própria (100000 + celular)
+* Merge pull request #302 from brunocarvalhs/fix/commitlint-footer
+* ci(lint): desliga footer-max-line-length no Commit Lint
+* docs(skills): aplica a regra do Commit Lint nas skills de PR e revisão
+
+
+## [2.7.1] - 2026-11-14
+
+* Merge pull request #306 from brunocarvalhs/hotfix/wear-version-code-master
+* fix(wear): versionCode do wear em faixa própria na master
+
+
 ## [2.7.0] - 2026-11-13
+
+### Novidades
+
+* Planos múltiplos e atualização obrigatória via Play In-App Updates (#282)
+* Relógio: pareamento, nova home, IA no relógio, notificações e gate PRO (#280)
+* AppFunctions e retry para a integração com Gemini (#275)
+* Sugestões proativas da IA e extração de fotos refinada (#272)
+
+### Commits
 
 * feat(wear): detalhe da lista em visões, entrada de valor e loading do PRO (#284)
 * chore(release): prepare dev version 2.6.1 [skip ci]
