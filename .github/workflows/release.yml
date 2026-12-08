@@ -388,7 +388,9 @@ jobs:
     strategy:
       fail-fast: false
       # Os targets compartilham o mesmo packageName e o Play só aceita uma edit
-      # aberta por app: em paralelo, um job apaga a edit do outro.
+      # aberta por app: em paralelo, um job apaga a edit do outro. Em série, a
+      # matrix roda na ordem de build.targets do pipeline-config.yaml: o app
+      # (prioridade) sobe primeiro e o wear depois. Não inverta essa ordem.
       max-parallel: 1
       matrix:
         target_name: ${{ fromJson(needs.prepare.outputs.target_names) }}
