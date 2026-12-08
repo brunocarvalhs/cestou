@@ -51,7 +51,7 @@ foundationLayout = "1.11.4"
 barcodeScanning = "17.3.0"
 textRecognition = "16.0.1"
 timber = "5.0.1"
-hilt = "2.60.1"
+hilt = "2.61"
 hiltNavigationCompose = "1.4.0"
 firebaseBom = "34.19.0"
 # Pinned to what FirebaseUI Auth already resolves at runtime, so declaring them changes nothing in the APK.
