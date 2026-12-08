@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.8.1] - 2026-12-08
+
+* Merge pull request #363 from brunocarvalhs/develop
+* fix(ci): publica o wear na faixa dedicada do play e serializa os deploys (#362)
+
+
 ## [2.8.0] - 2026-12-05
 
 * Merge pull request #353 from brunocarvalhs/develop
