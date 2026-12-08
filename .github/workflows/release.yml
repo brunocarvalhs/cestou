@@ -387,6 +387,9 @@ jobs:
     needs: [prepare, release]
     strategy:
       fail-fast: false
+      # Os targets compartilham o mesmo packageName e o Play só aceita uma edit
+      # aberta por app: em paralelo, um job apaga a edit do outro.
+      max-parallel: 1
       matrix:
         target_name: ${{ fromJson(needs.prepare.outputs.target_names) }}
     environment: ${{ needs.prepare.outputs.play_environment_name }}
